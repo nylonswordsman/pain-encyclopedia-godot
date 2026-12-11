@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://k7dan4ok1o0a" path="res://system.gd" id="1_pyidc"]
 [ext_resource type="Script" uid="uid://c5dljwqcb43v" path="res://text.gd" id="2_28aoi"]
 [ext_resource type="Theme" uid="uid://cln43mqox277x" path="res://theme.tres" id="2_vvh5c"]
+[ext_resource type="Script" uid="uid://b67xf8bxyfalo" path="res://status.gd" id="4_28aoi"]
 
 [node name="Root" type="CanvasLayer" unique_id=1909941050]
 
@@ -16,6 +17,7 @@ grow_vertical = 2
 color = Color(0.1254902, 0, 0, 1)
 
 [node name="System" type="HBoxContainer" parent="." unique_id=372499470]
+unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -50,6 +52,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 24)
 custom_maximum_size = Vector2(-1, 24)
 layout_mode = 2
+focus_mode = 0
 theme = ExtResource("2_vvh5c")
 placeholder_text = "input"
 max_length = 3
@@ -94,12 +97,14 @@ theme = ExtResource("2_vvh5c")
 bbcode_enabled = true
 text = "╔═════════════════╣ B-0085 ╠══════════════─────┐"
 fit_content = true
+script = ExtResource("4_28aoi")
 
 [node name="StatusInput" type="LineEdit" parent="System/StatusVBox" unique_id=1771285456]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 24)
 custom_maximum_size = Vector2(-1, 24)
 layout_mode = 2
+focus_mode = 0
 theme = ExtResource("2_vvh5c")
 placeholder_text = "input"
 max_length = 3

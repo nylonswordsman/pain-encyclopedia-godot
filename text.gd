@@ -1,4 +1,5 @@
 extends RichTextLabel
+class_name Log
 
 
 func log_print(message: String) -> void:

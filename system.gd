@@ -12,21 +12,17 @@ const escCyan: String = "[color=00ffff]"  ## corresponds to 'STARTCYAN'
 const escGrey: String = "[color=]"    ## corresponds to 'STARTGREY'
 const escEnd: String = "[/color]"     ## corresponds to 'ENDCOLOR'. stops current escape
 
-var currentSave: Dictionary = {}
+@onready var currentSave: Dictionary = {}
 var eventPool: Dictionary = {}
 var eventQueue: Array = []
 const waitTime: float = 0.4
+
+var temp: Dictionary
 
 
 #region godot
 func _ready() -> void:
 	main()
-
-func input(msg: String, wants_answer: bool):
-	%Main.log_print(msg)
-	if wants_answer: return int(await %MainInput.text_submitted)
-	else: await %MainInput.text_submitted
-	%MainInput.clear()
 #endregion
 #region compatibility_layer
 ## "unwrap" the escape codes by replacing the written codes (like STARTBLUE or ENDCOLOR) with their ANSI escape code counterparts
@@ -55,34 +51,52 @@ func randint(range_min: int, range_max: int) -> int:
 func choice(_target):
 	pass
 
-func open(_path: String):
-	pass
+func res_load(path: String) -> Dictionary:
+	return load("res://"+path).parse()
 
-func dump(_source, _target_path: String):
-	pass
+func user_load(path: String) -> Dictionary:
+	return load("user://"+path).parse()
 
-func path_exists(_path: String) -> bool:
-	return true #obviously this is a placeholder
+func dump(source: Dictionary, target_file_path: String):
+	var refined_source = JSON.stringify(source, "\t")
+	var memnode = FileAccess.open("user://"+target_file_path, FileAccess.WRITE)
+	memnode.store_var(refined_source)
+	memnode.close()
+
+#func path_exists(path: String) -> bool:
+#	if FileAccess.file_exists("user://"+path): return true
+#	else: return false
 
 func exit() -> void:
 	print("exited")
 
-func system(window_title: String) -> void:
+func change_window_title(window_title: String) -> void:
 	get_window().title = window_title
+
+func input(msg: String, wants_answer: bool):
+	%Main.log_print(msg)
+	%MainInput.grab_focus()
+	if wants_answer: return int(await %MainInput.text_submitted)
+	else: await %MainInput.text_submitted
+	%MainInput.clear()
 #endregion
+func save_game() -> void:
+	var refined_source = JSON.stringify(currentSave, "\t")
+	var memnode = FileAccess.open("user://memnode.json", FileAccess.WRITE)
+	memnode.store_string(refined_source)
+	memnode.close()
 
 func open_status_window():
 	%Main.log_print(escGrey + "[Finish observing specimen status to continue.]" + escEnd)
 #	subprocess.run(["python", "status_window.py"], creationflags=subprocess.CREATE_NEW_CONSOLE)
 	%Main.clear_lines(1)
 
-
 func open_work_window():
 	%Main.log_print(escGrey + "[Finish assigning specimen work to continue.]" + escEnd)
 #	subprocess.run(["python", "work_window.py"], creationflags=subprocess.CREATE_NEW_CONSOLE)
 	#currentSave = load("memnode.json")
 	%Main.clear_lines(1)
-	system(currentSave["difficulty"] + " - Cycle " + str(currentSave["cycleCount"]) + " - " + str(currentSave["energyCurrent"]) + "/" + str(currentSave["energyGoal"]) + "u")
+	change_window_title(currentSave["difficulty"] + " - Cycle " + str(currentSave["cycleCount"]) + " - " + str(currentSave["energyCurrent"]) + "/" + str(currentSave["energyGoal"]) + "u")
 
 
 func main():
@@ -95,29 +109,29 @@ func main():
 	for i in 14: %Main.log_print("║                                                                                            ║")
 	input("╚════════════════════════════════════════════════════════════════════════════════════════════╝", false)
 	%Main.clear_terminal()
-	system("Awaiting Memory Synchronization...")
+	change_window_title("Awaiting Memory Synchronization...")
 	main_menu()
 
 
 func main_menu():
-	eventPool = open("events.json") ## load event pool
+	eventPool = res_load("events.json") ## load event pool
 	## check whether or not the save file exists
-	if path_exists("./memnode.json") == true:
+	if FileAccess.file_exists("user://memnode.json") == true:
 		## if it does exist and program picks it up, yay. move on
 		%Main.log_print(escRed + "[HNos] Welcome Unit 1.\n[HNos] Memory node found. Please commence memory synchronization.\n[HNos] To abandon this memory node, please manually remove it and restart.")
 		input(escGrey + "[Press enter to continue...]" + escRed, false)
 		%Main.clear_lines(1)
-		currentSave = open("./memnode.json") ## load the save
-		if path_exists("./temp.json") == true: pass
-		else: open("temp.json") #was create mode
-		dump(currentSave, open("temp.json")) #was write mode
+		currentSave = user_load("memnode.json") ## load the save
+		#if FileAccess.file_exists("user://temp.json") == true: pass
+		#else: dump({}, "temp.json")
+		dump(currentSave, "temp.json")
 	else: ## if the save file does not exist, make one
 		%Main.log_print(escRed + "[HNos] Welcome Unit 1.\n[HNos] Memory node not found. Please pull specimens from cryptosleep and create a memory node.")
 		input(escGrey + "[Press enter to continue...]" + escRed, false)
 		%Main.clear_lines(1)
 		new_game()
-		currentSave = open("./memnode.json") ## load the save
-		dump(currentSave, open("temp.json")) #was write mode
+		currentSave = user_load("memnode.json") ## load the save
+		dump(currentSave, "temp.json")
 	## flavor text with pauses for dramatic effect
 	%Main.log_print(escRed + "[HNos] Beginning memory synchronization...")
 	%Main.log_print("[HNos] Activating psychic absorption apparatus...")
@@ -146,7 +160,7 @@ func new_game():
 	%Main.log_print("[3.] CRUEL   | 300u. For those who seek a reward.")
 	var goal: int
 	while true:
-		goal = int(await %MainInput.text_submitted)
+		goal = int(await input("", true))
 		if goal in [1, 2, 3]: break
 		else: %Main.clear_lines(1); continue
 	%Main.clear_lines(5)
@@ -190,15 +204,15 @@ func new_game():
 		newSave["difficulty"] = "LENIENT"
 		newSave["energyGoal"] = 200
 		%Main.log_print("[HNos] Handler subroutine influence heightened.")
-	if path_exists("./memnode.json") == true: dump(newSave, open("./memnode.json")) #was write mode
-	else: dump(newSave, open("./memnode.json")) #was create mode
+	if FileAccess.file_exists("user://memnode.json") == true: dump(newSave, "memnode.json")
+	else: dump(newSave, "memnode.json")
 	%Main.log_print("[HNos] Memory node created.")
 
 
 func generate_specimens(pull_number: int):
 	var all_specimens = []
 	var potential_letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-	var data = open("data.json") #was read mode
+	var data = res_load("data.json")
 	var potential_male_names = data[0]
 	var potential_female_names = data[1]
 	var potential_classes = data[2]
@@ -296,12 +310,11 @@ func generate_specimens(pull_number: int):
 
 
 func cycle():
-	var cS = currentSave
-	%Main.log_print(str(cS["difficulty"]) + " -  Cycle " + str(cS["cycleCount"]))
+	%Main.log_print(str(currentSave["difficulty"]) + " -  Cycle " + str(currentSave["cycleCount"]))
 	## make this a bar. maybe
-	%Main.log_print("Energy: " + str(cS["energyCurrent"]) + "/" + str(cS["energyGoal"]) + "u")
-	system(cS["difficulty"] + " - Cycle " + str(cS["cycleCount"]) + " - " + str(cS["energyCurrent"]) + "/" + str(cS["energyGoal"]) + "u")
-	for s in cS["specimens"]: ## 's' stands for specimen, 'cS' stands for currentSave
+	%Main.log_print("Energy: " + str(currentSave["energyCurrent"]) + "/" + str(currentSave["energyGoal"]) + "u")
+	change_window_title(currentSave["difficulty"] + " - Cycle " + str(currentSave["cycleCount"]) + " - " + str(currentSave["energyCurrent"]) + "/" + str(currentSave["energyGoal"]) + "u")
+	for s in currentSave["specimens"]: ## 's' stands for specimen, 'currentSave' stands for currentSave
 		s["pain"] = clamp(0, s["pain"]-randint(4,8), 100)
 		s["worksLeft"] = 4
 		## print out physical status
@@ -310,7 +323,7 @@ func cycle():
 		%Main.clear_lines(1)
 		if s["health"] <= 0:
 			%Main.log_print(escRed + "[" + s["ID"] + "] Physical status: " + escGrey + "DECEASED" + escRed)
-			cS["specimens"].remove(s)
+			currentSave["specimens"].remove(s)
 		elif s["health"] < round(s["healthMax"]*0.20): %Main.log_print("[" + s["ID"] + "] Physical status: " + escEnd + escHLRed + " WARNING " + escEnd + escRed)
 		elif s["health"] < round(s["healthMax"]*0.40): %Main.log_print("[" + s["ID"] + "] Physical status: " + escRed + "BAD" + escRed)
 		elif s["health"] < round(s["healthMax"]*0.60): %Main.log_print("[" + s["ID"] + "] Physical status: " + escGold + "POOR" + escRed)
@@ -332,18 +345,18 @@ func cycle():
 		%Main.clear_lines(1)
 		if s["mood"] < 20:
 			%Main.log_print(escRed + "[" + s["ID"] + "] Mental status: " + escEnd + escHLRed + " WARNING " + escEnd + escRed)
-			if randint(1, 100) <= 80 and s["pain"] <= 85: induce_event(0, cS["specimens"].index(s))
+			if randint(1, 100) <= 80 and s["pain"] <= 85: induce_event(0, currentSave["specimens"].index(s))
 		elif s["mood"] < 40:
 			%Main.log_print(escRed + "[" + s["ID"] + "] Mental status: " + escRed + "BAD" + escRed)
-			if randint(1, 100) <= 50 and s["pain"] <= 85: induce_event(0, cS["specimens"].index(s))
+			if randint(1, 100) <= 50 and s["pain"] <= 85: induce_event(0, currentSave["specimens"].index(s))
 		elif s["mood"] < 60:
 			%Main.log_print(escRed + "[" + s["ID"] + "] Mental status: " + escGold + "POOR" + escRed)
-			if randint(1, 100) <= 20 and s["pain"] <= 85: induce_event(0, cS["specimens"].index(s))
+			if randint(1, 100) <= 20 and s["pain"] <= 85: induce_event(0, currentSave["specimens"].index(s))
 		elif s["mood"] < 80:
 			%Main.log_print(escRed + "[" + s["ID"] + "] Mental status: " + escGreen + "OK" + escRed)
 		elif s["mood"] <= 100:
 			%Main.log_print(escRed + "[" + s["ID"] + "] Mental status: " + escGreen + "GOOD" + escRed)
-	for s in cS["specimens"]: ## specimens lose work ability if they are pained, depressed or injured enough at the beginning of the cycle
+	for s in currentSave["specimens"]: ## specimens lose work ability if they are pained, depressed or injured enough at the beginning of the cycle
 		if s["pain"] >= 85:
 			s["worksLeft"] += -4
 			%Main.log_print(escRed + "[" + s["ID"] + "] Specimen work ability compromised - unconscious due to pain." + escRed)
@@ -363,50 +376,50 @@ func cycle():
 	sleep(.15)
 	%Main.log_print("[HNos] Reinitializing facility equipment...")
 	## induce events; one per specimen and some extras based on difficulty because Suffer.
-	for s in cS["specimens"]: induce_event(null, cS["specimens"].index(s))
-	match cS["difficulty"]:
-		"LENIENT": for i in int(floor(cS["cycleCount"]/11)): induce_event(null, null)
-		"HARSH": for i in int(floor(cS["cycleCount"]/9)): induce_event(null, null)
-		"CRUEL": for i in int(floor(cS["cycleCount"]/7)): induce_event(null, null)        
+	for s in currentSave["specimens"]: induce_event(null, currentSave["specimens"].index(s))
+	match currentSave["difficulty"]:
+		"LENIENT": for i in int(floor(currentSave["cycleCount"]/11)): induce_event(null, null)
+		"HARSH": for i in int(floor(currentSave["cycleCount"]/9)): induce_event(null, null)
+		"CRUEL": for i in int(floor(currentSave["cycleCount"]/7)): induce_event(null, null)        
 	## check what cycle it is; on some cycles there are scripted events. usually story stuff
 	## also checks energy count for scripted events that are based off energy collected
-	match cS["cycleCount"]:
+	match currentSave["cycleCount"]:
 		0:
 			## replace entire event queue with cycle 0 story event and stop specimens from working; this is basically a cutscene
 			eventQueue = []
-			for s in cS["specimens"]: s["worksLeft"] = 0
+			for s in currentSave["specimens"]: s["worksLeft"] = 0
 			eventQueue.append(eventPool[7][0])
 		10: eventQueue.append(eventPool[7][1])
 		20:
 			eventQueue = [] ## clear event queue
-			for s in cS["specimens"]: s["worksLeft"] = 0
-			if cS["energyCurrent"] >= round(cS["energyGoal"]*1.00): ## if energy quota is met:
-				if cS["difficulty"] == "LENIENT": eventQueue.append(eventPool[7][10]) ## disintegration loop
-				elif cS["difficulty"] == "HARSH": eventQueue.append(eventPool[7][8])  ## good ending
-				elif cS["difficulty"] == "CRUEL": eventQueue.append(eventPool[7][9])  ## good ending (can continue)
+			for s in currentSave["specimens"]: s["worksLeft"] = 0
+			if currentSave["energyCurrent"] >= round(currentSave["energyGoal"]*1.00): ## if energy quota is met:
+				if currentSave["difficulty"] == "LENIENT": eventQueue.append(eventPool[7][10]) ## disintegration loop
+				elif currentSave["difficulty"] == "HARSH": eventQueue.append(eventPool[7][8])  ## good ending
+				elif currentSave["difficulty"] == "CRUEL": eventQueue.append(eventPool[7][9])  ## good ending (can continue)
 			else: ## if energy quota not met:
-				if cS["difficulty"] == "LENIENT": eventQueue.append(eventPool[7][10]) ## disintegration loop
-				elif cS["difficulty"] == "HARSH": eventQueue.append(eventPool[7][10]) ## disintegration loop
-				elif cS["difficulty"] == "CRUEL": eventQueue.append(eventPool[7][11]) ## disintegration loop but you can continue
+				if currentSave["difficulty"] == "LENIENT": eventQueue.append(eventPool[7][10]) ## disintegration loop
+				elif currentSave["difficulty"] == "HARSH": eventQueue.append(eventPool[7][10]) ## disintegration loop
+				elif currentSave["difficulty"] == "CRUEL": eventQueue.append(eventPool[7][11]) ## disintegration loop but you can continue
 		21: for i in 2: induce_event(null, null)
 		22: for i in 3: induce_event(null, null)
 		23: for i in 3: induce_event(null, null)
 		24: for i in 4: induce_event(null, null)
 		25:
 			eventQueue = [] ## clear event queue
-			for s in cS["specimens"]: s["worksLeft"] = 0
-			if cS["energyCurrent"] >= round(cS["energyGoal"]*1.00): eventQueue.append(eventPool[7][12]) ## true ending
+			for s in currentSave["specimens"]: s["worksLeft"] = 0
+			if currentSave["energyCurrent"] >= round(currentSave["energyGoal"]*1.00): eventQueue.append(eventPool[7][12]) ## true ending
 			else: eventQueue.append(eventPool[7][10]) ## disintegration loop
 		_:
 			pass
-	if cS["energyCurrent"] >= round(cS["energyGoal"]*1.00) and "100%" not in cS["flags"]:
+	if currentSave["energyCurrent"] >= round(currentSave["energyGoal"]*1.00) and "100%" not in currentSave["flags"]:
 		eventQueue.append(eventPool[7][6])
 		eventQueue.append(eventPool[7][7])
-	elif cS["energyCurrent"] >= round(cS["energyGoal"]*0.90) and "90%" not in cS["flags"]: eventQueue.append(eventPool[7][5])
-	elif cS["energyCurrent"] >= round(cS["energyGoal"]*0.75) and "75%" not in cS["flags"]: eventQueue.append(eventPool[7][4])
-	elif cS["energyCurrent"] >= round(cS["energyGoal"]*0.50) and "50%" not in cS["flags"]: eventQueue.append(eventPool[7][3])
-	elif cS["energyCurrent"] >= round(cS["energyGoal"]*0.25) and "25%" not in cS["flags"]: eventQueue.append(eventPool[7][2])
-	dump(currentSave, open("temp.json")) ## dump save to temp #was write mode
+	elif currentSave["energyCurrent"] >= round(currentSave["energyGoal"]*0.90) and "90%" not in currentSave["flags"]: eventQueue.append(eventPool[7][5])
+	elif currentSave["energyCurrent"] >= round(currentSave["energyGoal"]*0.75) and "75%" not in currentSave["flags"]: eventQueue.append(eventPool[7][4])
+	elif currentSave["energyCurrent"] >= round(currentSave["energyGoal"]*0.50) and "50%" not in currentSave["flags"]: eventQueue.append(eventPool[7][3])
+	elif currentSave["energyCurrent"] >= round(currentSave["energyGoal"]*0.25) and "25%" not in currentSave["flags"]: eventQueue.append(eventPool[7][2])
+	dump(currentSave, "temp.json") ## dump save to temp
 	## begin next cycle
 	%Main.log_print("[HNos] Beginning cycle.")
 	event_phase()
@@ -461,7 +474,7 @@ func event_phase():
 		var i = 0
 		%Main.log_print(escRed + "╔═════════════════════════════════════════╣ Cycle " + str(currentSave["cycleCount"]) + " ╠═══════════════════════════════════────┐")
 #		# put energy count/progress bar here (94 - 6 = 88 characters)
-#		energyBar = ((round(currentSave["energyCurrent"]/round(cS["energyGoal"]*1.00))) * 100) * 0.88
+#		energyBar = ((round(currentSave["energyCurrent"]/round(currentSave["energyGoal"]*1.00))) * 100) * 0.88
 #		energyString = "#" * energyBar
 #		%Main.log_print("║ [", end="")
 #		%Main.log_print("#"*energyBar)
@@ -751,7 +764,7 @@ func resolve_option(option, thisEvent, assignedSpecimen):
 	## remove the event from the queue since it's been resolved
 	eventQueue.erase(eventQueue[thisEvent])    
 	currentSave = saveChanges
-	dump(currentSave, open("temp.json")) ## update temp.json #was write mode
+	dump(currentSave, "temp.json") ## update temp.json
 
 
 func ending_bad():
@@ -760,7 +773,7 @@ func ending_bad():
 	%Main.log_print("[HNos] Logging anomaly detec") ## unit 1 big mad
 	sleep(.2)
 	%Main.clear_terminal()
-	system("Cycle ???")
+	change_window_title("Cycle ???")
 	%Main.log_print(escPurple) #should make a sound
 	sleep(1)
 	var dialogue = [
@@ -810,7 +823,7 @@ func ending_neutral():
 	%Main.log_print("[HNos] Transcribing audio...")
 	sleep(.2)
 	%Main.clear_terminal()
-	system("Cycle ???")
+	change_window_title("Cycle ???")
 	%Main.log_print(escGrey) #should make a sound
 	sleep(1)
 	var dialogue = [
@@ -874,7 +887,7 @@ func ending_good():
 	%Main.log_print("[HNos] Transcribing audio...")
 	sleep(.2)
 	%Main.clear_terminal()
-	system("Cycle ???")
+	change_window_title("Cycle ???")
 	%Main.log_print(escGrey) #should make a sount
 	sleep(1)
 	var dialogue = [
@@ -941,7 +954,7 @@ func ending_true():
 #	%Main.log_print("[HNos] Logging anomaly detec")
 	sleep(.2)
 	%Main.clear_terminal()
-	system("Cycle ???")
+	change_window_title("Cycle ???")
 	%Main.log_print(escPurple) #should make a sound
 	sleep(1)
 	%Main.log_print("[HNos] Requesting meeting of higher staff...")
