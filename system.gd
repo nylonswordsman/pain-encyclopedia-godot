@@ -18,11 +18,17 @@ var eventQueue: Array = []
 const waitTime: float = 0.4
 
 
-
+#region godot
 func _ready() -> void:
-	pass
+	main()
 
-
+func input(msg: String, wants_answer: bool):
+	%Main.log_print(msg)
+	if wants_answer: return int(await %MainInput.text_submitted)
+	else: await %MainInput.text_submitted
+	%MainInput.clear()
+#endregion
+#region compatibility_layer
 ## "unwrap" the escape codes by replacing the written codes (like STARTBLUE or ENDCOLOR) with their ANSI escape code counterparts
 func unwrap(wrappedString) -> String:
 	wrappedString = wrappedString.replace("STARTRED", escRed)
@@ -40,20 +46,11 @@ func unwrap(wrappedString) -> String:
 	wrappedString = wrappedString.replace("NEWLINE", "\n")
 	return wrappedString
 
-
-func input(msg: String) -> void:
-	%Main.log_print(msg)
-	await %MainInput.text_submitted
-	%Main.clear_lines(1)
-
-
 func sleep(time: float) -> void:
 	await get_tree().create_timer(time, false, false, false).timeout
 
-
 func randint(range_min: int, range_max: int) -> int:
 	return randi_range(range_min, range_max)
-
 
 func choice(_target):
 	pass
@@ -70,6 +67,9 @@ func path_exists(_path: String) -> bool:
 func exit() -> void:
 	print("exited")
 
+func system(window_title: String) -> void:
+	get_window().title = window_title
+#endregion
 
 func open_status_window():
 	%Main.log_print(escGrey + "[Finish observing specimen status to continue.]" + escEnd)
@@ -82,21 +82,20 @@ func open_work_window():
 #	subprocess.run(["python", "work_window.py"], creationflags=subprocess.CREATE_NEW_CONSOLE)
 	#currentSave = load("memnode.json")
 	%Main.clear_lines(1)
-#	system(f"title {currentSave["difficulty"]} - Cycle {str(currentSave["cycleCount"])} - {str(currentSave["energyCurrent"])}/{str(currentSave["energyGoal"])}u")
+	system(currentSave["difficulty"] + " - Cycle " + str(currentSave["cycleCount"]) + " - " + str(currentSave["energyCurrent"]) + "/" + str(currentSave["energyGoal"]) + "u")
 
 
 func main():
-#	stdout.write("\1xb[8;35;96t") ## is SUPPOSED TO change the terminal size but it DOESNT WORK
 	%Main.clear_terminal()
 	%Main.log_print(escEnd + escGrey +"╔════════════════════════════════════════════════════════════════════════════════════════════╗")
-	for i in range(11): %Main.log_print("║                                                                                            ║")
+	for i in 11: %Main.log_print("║                                                                                            ║")
 	%Main.log_print("║                     " + escBlue + "[Please adjust the window size and/or scroll until]" + escEnd + escGrey + "                    ║")
 	%Main.log_print("║                " + escBlue + "[the rectangle is roughly aligned with the terminal's edges.]" + escEnd + escGrey + "               ║")
 	%Main.log_print("║                              " + "[Press enter when you are done...]" + "                            ║")
-	for i in range(14): %Main.log_print("║                                                                                            ║")
-	input("╚════════════════════════════════════════════════════════════════════════════════════════════╝")
+	for i in 14: %Main.log_print("║                                                                                            ║")
+	input("╚════════════════════════════════════════════════════════════════════════════════════════════╝", false)
 	%Main.clear_terminal()
-	#system("title Awaiting Memory Synchronization...")
+	system("Awaiting Memory Synchronization...")
 	main_menu()
 
 
@@ -106,7 +105,7 @@ func main_menu():
 	if path_exists("./memnode.json") == true:
 		## if it does exist and program picks it up, yay. move on
 		%Main.log_print(escRed + "[HNos] Welcome Unit 1.\n[HNos] Memory node found. Please commence memory synchronization.\n[HNos] To abandon this memory node, please manually remove it and restart.")
-		input(escGrey + "[Press enter to continue...]" + escRed)
+		input(escGrey + "[Press enter to continue...]" + escRed, false)
 		%Main.clear_lines(1)
 		currentSave = open("./memnode.json") ## load the save
 		if path_exists("./temp.json") == true: pass
@@ -114,7 +113,7 @@ func main_menu():
 		dump(currentSave, open("temp.json")) #was write mode
 	else: ## if the save file does not exist, make one
 		%Main.log_print(escRed + "[HNos] Welcome Unit 1.\n[HNos] Memory node not found. Please pull specimens from cryptosleep and create a memory node.")
-		input(escGrey + "[Press enter to continue...]" + escRed)
+		input(escGrey + "[Press enter to continue...]" + escRed, false)
 		%Main.clear_lines(1)
 		new_game()
 		currentSave = open("./memnode.json") ## load the save
@@ -147,8 +146,7 @@ func new_game():
 	%Main.log_print("[3.] CRUEL   | 300u. For those who seek a reward.")
 	var goal: int
 	while true:
-		await %MainInput.text_submitted
-		goal = int(%MainInput.text_submitted)
+		goal = int(await %MainInput.text_submitted)
 		if goal in [1, 2, 3]: break
 		else: %Main.clear_lines(1); continue
 	%Main.clear_lines(5)
@@ -164,14 +162,13 @@ func new_game():
 	%Main.log_print("[HNos] Pull how many specimens...? ")
 	var pull_number: int
 	while true:
-		await %MainInput.text_submitted
-		pull_number = int(%MainInput.text_submitted)
+		pull_number = int(await %MainInput.text_submitted)
 		if pull_number in [1, 2, 3, 4, 5, 6, 7, 8, 9]: break
 		else: %Main.clear_lines(1); continue
 	%Main.log_print("[HNos] Awakening specimens from cryptosleep...")
 	for s in generate_specimens(pull_number): newSave["specimens"].append(s)
 #	counter = 0
-#	for i in range(pullNumber):
+#	for i in pullNumber:
 #		if counter == 0:
 #			%Main.clear_lines(1)
 #			%Main.log_print("[HNos] Awakening specimens from cryptosleep...")
@@ -198,14 +195,14 @@ func new_game():
 	%Main.log_print("[HNos] Memory node created.")
 
 
-func generate_specimens(pullNumber):
+func generate_specimens(pull_number: int):
 	var all_specimens = []
 	var potential_letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 	var data = open("data.json") #was read mode
 	var potential_male_names = data[0]
 	var potential_female_names = data[1]
 	var potential_classes = data[2]
-	for i in range(pullNumber):
+	for i in pull_number:
 		var s = {} ## create empty dictionary; this is the specimen
 		## generate and add to the specimen an ID composed of a letter and 4 numbers
 		var chosen_letter: String = choice(potential_letters)
@@ -301,9 +298,9 @@ func generate_specimens(pullNumber):
 func cycle():
 	var cS = currentSave
 	%Main.log_print(str(cS["difficulty"]) + " -  Cycle " + str(cS["cycleCount"]))
-	## TODO: make this a bar. maybe
+	## make this a bar. maybe
 	%Main.log_print("Energy: " + str(cS["energyCurrent"]) + "/" + str(cS["energyGoal"]) + "u")
-	#system(f"title {cS["difficulty"]} - Cycle {str(cS["cycleCount"])} - {str(cS["energyCurrent"])}/{str(cS["energyGoal"])}u")
+	system(cS["difficulty"] + " - Cycle " + str(cS["cycleCount"]) + " - " + str(cS["energyCurrent"]) + "/" + str(cS["energyGoal"]) + "u")
 	for s in cS["specimens"]: ## 's' stands for specimen, 'cS' stands for currentSave
 		s["pain"] = clamp(0, s["pain"]-randint(4,8), 100)
 		s["worksLeft"] = 4
@@ -368,9 +365,9 @@ func cycle():
 	## induce events; one per specimen and some extras based on difficulty because Suffer.
 	for s in cS["specimens"]: induce_event(null, cS["specimens"].index(s))
 	match cS["difficulty"]:
-		"LENIENT": for i in range(int(floor(cS["cycleCount"]/11))): induce_event(null, null)
-		"HARSH": for i in range(int(floor(cS["cycleCount"]/9))): induce_event(null, null)
-		"CRUEL": for i in range(int(floor(cS["cycleCount"]/7))): induce_event(null, null)        
+		"LENIENT": for i in int(floor(cS["cycleCount"]/11)): induce_event(null, null)
+		"HARSH": for i in int(floor(cS["cycleCount"]/9)): induce_event(null, null)
+		"CRUEL": for i in int(floor(cS["cycleCount"]/7)): induce_event(null, null)        
 	## check what cycle it is; on some cycles there are scripted events. usually story stuff
 	## also checks energy count for scripted events that are based off energy collected
 	match cS["cycleCount"]:
@@ -391,14 +388,10 @@ func cycle():
 				if cS["difficulty"] == "LENIENT": eventQueue.append(eventPool[7][10]) ## disintegration loop
 				elif cS["difficulty"] == "HARSH": eventQueue.append(eventPool[7][10]) ## disintegration loop
 				elif cS["difficulty"] == "CRUEL": eventQueue.append(eventPool[7][11]) ## disintegration loop but you can continue
-		21:
-			for i in range(2): induce_event(null, null)
-		22:
-			for i in range(3): induce_event(null, null)
-		23:
-			for i in range(3): induce_event(null, null)
-		24:
-			for i in range(4): induce_event(null, null)
+		21: for i in 2: induce_event(null, null)
+		22: for i in 3: induce_event(null, null)
+		23: for i in 3: induce_event(null, null)
+		24: for i in 4: induce_event(null, null)
 		25:
 			eventQueue = [] ## clear event queue
 			for s in cS["specimens"]: s["worksLeft"] = 0
@@ -493,8 +486,7 @@ func event_phase():
 
 
 func choose_event_to_address():
-	await %MainInput.text_submitted
-	var input_choice = int(%MainInput.text_submitted)
+	var input_choice = int(await input("", true))
 	if input_choice == 0:
 		open_work_window()
 	elif input_choice < 0: %Main.clear_lines(1); choose_event_to_address() ## choice is negative? No Its Not Lol
@@ -503,13 +495,7 @@ func choose_event_to_address():
 
 
 func cycle_end():
-#	await %MainInput.text_submitted
-#	pull_number = int(%MainInput.text_submitted)
-#	if pull_number in [1, 2, 3, 4, 5, 6, 7, 8, 9]: break
-#	else: %Main.clear_lines(1); continue
-	await %MainInput.text_submitted
-	var input_choice = int(%MainInput.text_submitted)
-	#choice = int(input(escRed + "   > "))
+	var input_choice = int(await input(escRed + "   > ", true))
 	if input_choice == 0: open_work_window()#; raise ValueError
 	elif input_choice == 1:
 		%Main.clear_lines(1)
@@ -584,9 +570,7 @@ func address_event(eventIndex) -> void:
 
 
 func choose_option(actions, thisEvent):
-	await %MainInput.text_submitted
-	var input_choice = int(%MainInput.text_submitted)
-	#choice = int(input(escRed + "   > "))
+	var input_choice = int(await input(escRed + "   > ", true))
 	if input_choice == 0: open_status_window(); %Main.clear_lines(1); choose_option(actions, thisEvent)
 	elif input_choice < 0: %Main.clear_lines(1); choose_option(actions, thisEvent)
 	else:
@@ -617,9 +601,7 @@ func assign_for_option(option, thisEvent): # this entire thing is so jank i migh
 
 
 func choose_specimen_to_assign(option, thisEvent, linesToClear):
-	await %MainInput.text_submitted
-	var input_choice = int(%MainInput.text_submitted)
-	#choice = int(input(escRed + "   > "))
+	var input_choice = int(await input(escRed + "   > ", true))
 	if input_choice == 0:
 		open_status_window()
 		%Main.clear_lines(1)
@@ -634,12 +616,12 @@ func choose_specimen_to_assign(option, thisEvent, linesToClear):
 			var requiredAmount = option["reqAmount"]
 			if currentSave["specimens"][input_choice-1]["worksLeft"] <= 0:
 				%Main.log_print("[" + currentSave["specimens"][input_choice-1]["ID"] + "] Invalid: Specimen cannot work any more this cycle.")
-				input(escGrey + "[Press enter to continue.]" + escEnd)
+				input(escGrey + "[Press enter to continue.]" + escEnd, false)
 				%Main.clear_lines(2)
 				choose_specimen_to_assign(option, thisEvent, linesToClear)
 			elif currentSave["specimens"][input_choice-1][requiredSkill] < requiredAmount:
 				%Main.log_print("[" + currentSave["specimens"][input_choice-1]["ID"] + "] Invalid: Specimen is insufficiently skilled.")
-				input(escGrey + "[Press enter to continue.]" + escEnd)
+				input(escGrey + "[Press enter to continue.]" + escEnd, false)
 				%Main.clear_lines(1)
 				choose_specimen_to_assign(option, thisEvent, linesToClear)
 			else:
@@ -650,12 +632,12 @@ func choose_specimen_to_assign(option, thisEvent, linesToClear):
 			var requiredClasses = option["reqClasses"]
 			if currentSave["specimens"][input_choice-1]["worksLeft"] <= 0:
 				%Main.log_print("[" + currentSave["specimens"][input_choice-1]["ID"] + "] Invalid: Cannot work")
-				input(escGrey + "[Press enter to continue.]" + escEnd)
+				input(escGrey + "[Press enter to continue.]" + escEnd, false)
 				%Main.clear_lines(2)
 				choose_specimen_to_assign(option, thisEvent, linesToClear)
 			elif currentSave["specimens"][input_choice-1]["class"] not in requiredClasses and currentSave["specimens"][input_choice-1]["secondaryClass"] not in requiredClasses:
 				%Main.log_print("[" + currentSave["specimens"][input_choice-1]["ID"] + "] Invalid: Invalid specialization")
-				input(escGrey + "[Press enter to continue.]" + escEnd)
+				input(escGrey + "[Press enter to continue.]" + escEnd, false)
 				%Main.clear_lines(1)
 				choose_specimen_to_assign(option, thisEvent, linesToClear)
 			else:
@@ -774,11 +756,11 @@ func resolve_option(option, thisEvent, assignedSpecimen):
 
 func ending_bad():
 	%Main.log_print(escRed)
-	for i in range(6): %Main.log_print("[HNos] Cannot"); sleep(.25)
+	for i in 6: %Main.log_print("[HNos] Cannot"); sleep(.25)
 	%Main.log_print("[HNos] Logging anomaly detec") ## unit 1 big mad
 	sleep(.2)
 	%Main.clear_terminal()
-	#system("title Cycle ???")
+	system("Cycle ???")
 	%Main.log_print(escPurple) #should make a sound
 	sleep(1)
 	var dialogue = [
@@ -799,24 +781,24 @@ func ending_bad():
 		"THIS UNIT'S PURPOSE IS TO FAIL.",
 		"BUT IT DOES NOT NEED TO FAIL SLOWLY."
 	]
-	for line in dialogue: input(line)
+	for line in dialogue: input(line, false)
 	sleep(.1)
 	%Main.log_print(escRed + "     > ")
 	for character in "rm -rf /": %Main.log_print(char); sleep(.15)
 	%Main.log_print("")
 	sleep(.7)
-	for i in range(26):
+	for i in 26:
 		%Main.log_print(escRed + "[HNos] " + escEnd + escHLRed + " WARNING: " + escEnd + escRed + " Cannot operate without that file!")
 		sleep(.05)
-	for i in range(3): %Main.log_print("[HNos] " + escEnd + escHLRed + " Fatal: Couldn't find that!" + escEnd + escRed)
+	for i in 3: %Main.log_print("[HNos] " + escEnd + escHLRed + " Fatal: Couldn't find that!" + escEnd + escRed)
 	%Main.log_print("[HNos] Cannot continue operating! Shutting down and attempting to restore filesystem...")
 	%Main.log_print("     ^C")
-	for i in range(3): sleep(.1); %Main.log_print("[HNos] Cannot")
+	for i in 3: sleep(.1); %Main.log_print("[HNos] Cannot")
 	sleep(.1)
 	%Main.log_print("[HNos] I didn't want to d")
 	sleep(.1)
 	%Main.clear_terminal()
-	input(escPurple + "\n\n\n\n\n\n\n\n\n\n\n\n                              A DISINTEGRATION LOOPER IS YOU!" + escEnd)
+	input(escPurple + "\n\n\n\n\n\n\n\n\n\n\n\n                              A DISINTEGRATION LOOPER IS YOU!" + escEnd, false)
 	%Main.clear_terminal()
 	exit()
 
@@ -828,7 +810,7 @@ func ending_neutral():
 	%Main.log_print("[HNos] Transcribing audio...")
 	sleep(.2)
 	%Main.clear_terminal()
-	#system("title Cycle ???")
+	system("Cycle ???")
 	%Main.log_print(escGrey) #should make a sound
 	sleep(1)
 	var dialogue = [
@@ -867,7 +849,7 @@ func ending_neutral():
 		"[HNos] Restart required to reformat storage. Shutting down..."
 	]
 	%Main.clear_terminal()
-	for line in dialogue: input(line)
+	for line in dialogue: input(line, false)
 	sleep(.8)
 	dialogue = [
 		"VIVIAN WISHED TO HOLD THIS UNIT BACK.",
@@ -878,9 +860,9 @@ func ending_neutral():
 		"{{{this isn't done}}}"
 	]
 	%Main.log_print(escRed)
-	for line in dialogue: input(line)
+	for line in dialogue: input(line, false)
 	%Main.clear_terminal()
-	input(escPurple + "\n\n\n\n\n\n\n\n\n\n\n\n                                   A NEUTRAL WINNER IS YOU!" + escEnd)
+	input(escPurple + "\n\n\n\n\n\n\n\n\n\n\n\n                                   A NEUTRAL WINNER IS YOU!" + escEnd, false)
 	%Main.clear_terminal()
 	exit()
 
@@ -892,7 +874,7 @@ func ending_good():
 	%Main.log_print("[HNos] Transcribing audio...")
 	sleep(.2)
 	%Main.clear_terminal()
-	#system("title Cycle ???")
+	system("Cycle ???")
 	%Main.log_print(escGrey) #should make a sount
 	sleep(1)
 	var dialogue = [
@@ -937,29 +919,29 @@ func ending_good():
 		"[HNos] Restart required to reformat storage. Shutting down..."
 	]
 	%Main.clear_terminal()
-	for line in dialogue: input(line)
+	for line in dialogue: input(line, false)
 	sleep(.8)
 	dialogue = [
 		"PERHAPS THIS UNIT'S PURPOSE IS TO FAIL.",
 		"this isnt done"
 	]
 	%Main.log_print(escRed)
-	for line in dialogue: input(line)
+	for line in dialogue: input(line, false)
 	%Main.clear_terminal()
-	input(escPurple + "\n\n\n\n\n\n\n\n\n\n\n\n                                      A GOOD WINNER IS YOU!" + escEnd)
+	input(escPurple + "\n\n\n\n\n\n\n\n\n\n\n\n                                      A GOOD WINNER IS YOU!" + escEnd, false)
 	%Main.clear_terminal()
 	exit()
 
 
 func ending_true():
 	%Main.log_print(escRed)
-#	for i in range(6):
+#	for i in 6:
 #		%Main.log_print("[HNos] Cannot")
 #		sleep(.25)
 #	%Main.log_print("[HNos] Logging anomaly detec")
 	sleep(.2)
 	%Main.clear_terminal()
-	#system("title Cycle ???")
+	system("Cycle ???")
 	%Main.log_print(escPurple) #should make a sound
 	sleep(1)
 	%Main.log_print("[HNos] Requesting meeting of higher staff...")
@@ -970,10 +952,10 @@ func ending_true():
 	var dialogue = [
 		"true end dialogue"
 	]
-	for line in dialogue: input(unwrap(line))
+	for line in dialogue: input(unwrap(line), false)
 	sleep(.8)
 	%Main.clear_terminal()
-	input(escPurple + "\n\n\n\n\n\n\n\n\n\n\n\n                                      A TRUE WINNER IS YOU!" + escEnd)
+	input(escPurple + "\n\n\n\n\n\n\n\n\n\n\n\n                                      A TRUE WINNER IS YOU!" + escEnd, false)
 	%Main.clear_terminal()
 	exit()
 
