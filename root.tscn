@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://72hyc8y25brp"]
 
 [ext_resource type="Script" uid="uid://k7dan4ok1o0a" path="res://system.gd" id="1_pyidc"]
+[ext_resource type="Script" uid="uid://c5dljwqcb43v" path="res://text.gd" id="2_28aoi"]
 [ext_resource type="Theme" uid="uid://cln43mqox277x" path="res://theme.tres" id="2_vvh5c"]
 
 [node name="Root" type="CanvasLayer" unique_id=1909941050]
@@ -22,33 +23,48 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_pyidc")
 
-[node name="Main" type="VBoxContainer" parent="System" unique_id=630775478]
+[node name="MainVBox" type="VBoxContainer" parent="System" unique_id=630775478]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 alignment = 2
 
-[node name="Scroll" type="ScrollContainer" parent="System/Main" unique_id=1212175063]
+[node name="Scroll" type="ScrollContainer" parent="System/MainVBox" unique_id=1212175063]
 clip_contents = false
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="MainText" type="RichTextLabel" parent="System/Main/Scroll" unique_id=1962816854]
+[node name="Main" type="RichTextLabel" parent="System/MainVBox/Scroll" unique_id=1962816854]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme = ExtResource("2_vvh5c")
 bbcode_enabled = true
-text = "fdasdfpdfk"
+text = "Boot complete."
 fit_content = true
+script = ExtResource("2_28aoi")
 
-[node name="MainInput" type="LineEdit" parent="System/Main" unique_id=659708032]
+[node name="MainInput" type="LineEdit" parent="System/MainVBox" unique_id=659708032]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 24)
 custom_maximum_size = Vector2(-1, 24)
 layout_mode = 2
 theme = ExtResource("2_vvh5c")
 placeholder_text = "input"
+max_length = 3
+context_menu_enabled = false
+emoji_menu_enabled = false
+shortcut_keys_enabled = false
+middle_mouse_paste_enabled = false
+selecting_enabled = false
+deselect_on_focus_loss_enabled = false
+drag_and_drop_selection_enabled = false
+virtual_keyboard_type = 2
+caret_blink = true
 
 [node name="Seperator" type="Label" parent="System" unique_id=868633220]
+self_modulate = Color(0.56078434, 0.02745098, 0.13725491, 1)
 custom_minimum_size = Vector2(10, 0)
 layout_mode = 2
 size_flags_vertical = 1
@@ -58,18 +74,18 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 1
 
-[node name="Status" type="VBoxContainer" parent="System" unique_id=249052260]
+[node name="StatusVBox" type="VBoxContainer" parent="System" unique_id=249052260]
 custom_maximum_size = Vector2(385, -1)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 alignment = 2
 
-[node name="Scroll" type="ScrollContainer" parent="System/Status" unique_id=716356429]
+[node name="Scroll" type="ScrollContainer" parent="System/StatusVBox" unique_id=716356429]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="StatusText" type="RichTextLabel" parent="System/Status/Scroll" unique_id=45740253]
+[node name="Status" type="RichTextLabel" parent="System/StatusVBox/Scroll" unique_id=45740253]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -79,10 +95,20 @@ bbcode_enabled = true
 text = "╔═════════════════╣ B-0085 ╠══════════════─────┐"
 fit_content = true
 
-[node name="StatusInput" type="LineEdit" parent="System/Status" unique_id=1771285456]
+[node name="StatusInput" type="LineEdit" parent="System/StatusVBox" unique_id=1771285456]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 24)
 custom_maximum_size = Vector2(-1, 24)
 layout_mode = 2
 theme = ExtResource("2_vvh5c")
 placeholder_text = "input"
+max_length = 3
+context_menu_enabled = false
+emoji_menu_enabled = false
+shortcut_keys_enabled = false
+middle_mouse_paste_enabled = false
+selecting_enabled = false
+deselect_on_focus_loss_enabled = false
+drag_and_drop_selection_enabled = false
+virtual_keyboard_type = 2
+caret_blink = true

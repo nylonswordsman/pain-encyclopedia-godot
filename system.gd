@@ -1,25 +1,5 @@
 extends HBoxContainer
 
-
-func _ready() -> void:
-	pass
-
-
-
-func _process(delta: float) -> void:
-	pass
-
-
-func clear_terminal(which: String):
-	match which:
-		"main": %MainText.text = ""
-		"status": %StatusText.text = ""
-
-
-
-
-
-
 const escRed: String = "[color=8f0723]"   ## corresponds to 'STARTRED'
 const escBRed: String = "[color=fb354f"  ## corresponds to 'STARTBRED'
 const escHLRed: String = "[color=]"   ## corresponds to 'STARTHLRED'
@@ -31,6 +11,17 @@ const escPurple: String = "[color=8b008b]"  ## corresponds to 'STARTPURPLE'
 const escCyan: String = "[color=00ffff]"  ## corresponds to 'STARTCYAN'
 const escGrey: String = "[color=]"    ## corresponds to 'STARTGREY'
 const escEnd: String = "[/color]"     ## corresponds to 'ENDCOLOR'. stops current escape
+
+var currentSave: Dictionary = {}
+var eventPool: Dictionary = {}
+var eventQueue: Array = []
+const waitTime: float = 0.4
+
+
+
+func _ready() -> void:
+	pass
+
 
 ## "unwrap" the escape codes by replacing the written codes (like STARTBLUE or ENDCOLOR) with their ANSI escape code counterparts
 func unwrap(wrappedString) -> String:
@@ -50,99 +41,119 @@ func unwrap(wrappedString) -> String:
 	return wrappedString
 
 
-var currentSave: Dictionary = {}
-var eventPool: Dictionary = {}
-var eventQueue: Array = []
-const waitTime: float = 0.4
+func input(msg: String) -> void:
+	%Main.log_print(msg)
+	await %MainInput.text_submitted
+	%Main.clear_lines(1)
+
+
+func sleep(time: float) -> void:
+	await get_tree().create_timer(time, false, false, false).timeout
+
+
+func randint(range_min: int, range_max: int) -> int:
+	return randi_range(range_min, range_max)
+
+
+func choice(_target):
+	pass
+
+func open(_path: String):
+	pass
+
+func dump(_source, _target_path: String):
+	pass
+
+func path_exists(_path: String) -> bool:
+	return true #obviously this is a placeholder
+
+func exit() -> void:
+	print("exited")
 
 
 func open_status_window():
-	print(escGrey + "[Finish observing specimen status to continue.]" + escEnd)
+	%Main.log_print(escGrey + "[Finish observing specimen status to continue.]" + escEnd)
 #	subprocess.run(["python", "status_window.py"], creationflags=subprocess.CREATE_NEW_CONSOLE)
-	clear_lines(1)
+	%Main.clear_lines(1)
 
 
 func open_work_window():
-	print(escGrey + "[Finish assigning specimen work to continue.]" + escEnd)
+	%Main.log_print(escGrey + "[Finish assigning specimen work to continue.]" + escEnd)
 #	subprocess.run(["python", "work_window.py"], creationflags=subprocess.CREATE_NEW_CONSOLE)
-	currentSave = dict(load(open("memnode.json", "r")))
-	clear_lines(1)
+	#currentSave = load("memnode.json")
+	%Main.clear_lines(1)
 #	system(f"title {currentSave["difficulty"]} - Cycle {str(currentSave["cycleCount"])} - {str(currentSave["energyCurrent"])}/{str(currentSave["energyGoal"])}u")
 
 
 func main():
 #	stdout.write("\1xb[8;35;96t") ## is SUPPOSED TO change the terminal size but it DOESNT WORK
-	clear_terminal()
-	i = 1
-	print(escEnd + escGrey +"╔════════════════════════════════════════════════════════════════════════════════════════════╗")
-	for i in range(11): print("║                                                                                            ║")
-	print("║                     " + escBlue + "[Please adjust the window size and/or scroll until]" + escEnd + escGrey + "                    ║")
-	print("║                " + escBlue + "[the rectangle is roughly aligned with the terminal's edges.]" + escEnd + escGrey + "               ║")
-	print("║                              " + "[Press enter when you are done...]" + "                            ║")
-	for i in range(14): print("║                                                                                            ║")
+	%Main.clear_terminal()
+	%Main.log_print(escEnd + escGrey +"╔════════════════════════════════════════════════════════════════════════════════════════════╗")
+	for i in range(11): %Main.log_print("║                                                                                            ║")
+	%Main.log_print("║                     " + escBlue + "[Please adjust the window size and/or scroll until]" + escEnd + escGrey + "                    ║")
+	%Main.log_print("║                " + escBlue + "[the rectangle is roughly aligned with the terminal's edges.]" + escEnd + escGrey + "               ║")
+	%Main.log_print("║                              " + "[Press enter when you are done...]" + "                            ║")
+	for i in range(14): %Main.log_print("║                                                                                            ║")
 	input("╚════════════════════════════════════════════════════════════════════════════════════════════╝")
-	clear_terminal()
-	system("title Awaiting Memory Synchronization...")
+	%Main.clear_terminal()
+	#system("title Awaiting Memory Synchronization...")
 	main_menu()
 
 
 func main_menu():
-	eventPool = load(open("events.json", "r")) ## load event pool
+	eventPool = open("events.json") ## load event pool
 	## check whether or not the save file exists
-	if path.exists("./memnode.json"):
+	if path_exists("./memnode.json") == true:
 		## if it does exist and program picks it up, yay. move on
-		print(escRed + "[HNos] Welcome Unit 1.\n[HNos] Memory node found. Please commence memory synchronization.\n[HNos] To abandon this memory node, please manually remove it and restart.")
+		%Main.log_print(escRed + "[HNos] Welcome Unit 1.\n[HNos] Memory node found. Please commence memory synchronization.\n[HNos] To abandon this memory node, please manually remove it and restart.")
 		input(escGrey + "[Press enter to continue...]" + escRed)
-		clear_lines(1)
-		currentSave = dict(load(open("./memnode.json"))) ## load the save
-		if path.exists("./temp.json"): pass
-		else: open("temp.json", "x")
-		dump(currentSave, open("temp.json", "w"))
+		%Main.clear_lines(1)
+		currentSave = open("./memnode.json") ## load the save
+		if path_exists("./temp.json") == true: pass
+		else: open("temp.json") #was create mode
+		dump(currentSave, open("temp.json")) #was write mode
 	else: ## if the save file does not exist, make one
-		print(escRed + "[HNos] Welcome Unit 1.\n[HNos] Memory node not found. Please pull specimens from cryptosleep and create a memory node.")
+		%Main.log_print(escRed + "[HNos] Welcome Unit 1.\n[HNos] Memory node not found. Please pull specimens from cryptosleep and create a memory node.")
 		input(escGrey + "[Press enter to continue...]" + escRed)
-		clear_lines(1)
+		%Main.clear_lines(1)
 		new_game()
-		currentSave = dict(load(open("./memnode.json"))) ## load the save
-		dump(currentSave, open("temp.json", "w"))
+		currentSave = open("./memnode.json") ## load the save
+		dump(currentSave, open("temp.json")) #was write mode
 	## flavor text with pauses for dramatic effect
-	print(escRed + "[HNos] Beginning memory synchronization...")
-	print("[HNos] Activating psychic absorption apparatus...")
+	%Main.log_print(escRed + "[HNos] Beginning memory synchronization...")
+	%Main.log_print("[HNos] Activating psychic absorption apparatus...")
 	sleep(.4)
-	print("[HNos] Reconnecting specimen brainchips...")
+	%Main.log_print("[HNos] Reconnecting specimen brainchips...")
 	sleep(.6)
-	print("[HNos] Waking specimens from cryptosleep...")
+	%Main.log_print("[HNos] Waking specimens from cryptosleep...")
 	sleep(.3)
-	print("[HNos] Resuming specimen biocontinuity...")
+	%Main.log_print("[HNos] Resuming specimen biocontinuity...")
 	sleep(.4)
-	print("[HNos] Resharpening specimen psychic tracts...")
+	%Main.log_print("[HNos] Resharpening specimen psychic tracts...")
 	sleep(.5)
-	print("[HNos] Rebooting administrative equipment...")
+	%Main.log_print("[HNos] Rebooting administrative equipment...")
 	sleep(.6)
-	print("[HNos] Memory synchronization complete.")
+	%Main.log_print("[HNos] Memory synchronization complete.")
 	sleep(1)
 	cycle()
 
 
 func new_game():
-	print("[HNos] Creating new memory node...")
+	%Main.log_print("[HNos] Creating new memory node...")
 	sleep(0.2)
-	print("[HNos] Please select a difficulty... ")
-	print("[1.] LENIENT | 150u. For those who seek to practice.")
-	print("[2.] HARSH   | 250u. For those who seek to play.")
-	print("[3.] CRUEL   | 300u. For those who seek a reward.")
-	goal = int
-	while True:
-		try:
-			goal = int(input(""))
-			if goal in [1, 2, 3]: break
-			else: raise ValueError
-		except ValueError, TypeError:
-			clear_lines(1)
-			continue
-	clear_lines(5)
-	print("[HNos] Determining energy required... ")
-	newSave = {
+	%Main.log_print("[HNos] Please select a difficulty... ")
+	%Main.log_print("[1.] LENIENT | 150u. For those who seek to practice.")
+	%Main.log_print("[2.] HARSH   | 250u. For those who seek to play.")
+	%Main.log_print("[3.] CRUEL   | 300u. For those who seek a reward.")
+	var goal: int
+	while true:
+		await %MainInput.text_submitted
+		goal = int(%MainInput.text_submitted)
+		if goal in [1, 2, 3]: break
+		else: %Main.clear_lines(1); continue
+	%Main.clear_lines(5)
+	%Main.log_print("[HNos] Determining energy required... ")
+	var newSave: Dictionary = {
 	"cycleCount": 0,
 	"energyCurrent": 0,
 	"energyGoal": 0,
@@ -150,169 +161,165 @@ func new_game():
 	"flags": [],
 	"difficulty": ""
 	}
-	print("[HNos] Pull how many specimens...? ")
-	while True:
-		try:
-			pullNumber = int(input())
-			if pullNumber in [1, 2, 3, 4, 5, 6, 7, 8, 9]: break
-			else: raise ValueError
-		except ValueError, TypeError:
-			clear_lines(1)
-			continue
-	print("[HNos] Awakening specimens from cryptosleep...")
-	for s in generate_specimens(pullNumber): newSave["specimens"].append(s)
+	%Main.log_print("[HNos] Pull how many specimens...? ")
+	var pull_number: int
+	while true:
+		await %MainInput.text_submitted
+		pull_number = int(%MainInput.text_submitted)
+		if pull_number in [1, 2, 3, 4, 5, 6, 7, 8, 9]: break
+		else: %Main.clear_lines(1); continue
+	%Main.log_print("[HNos] Awakening specimens from cryptosleep...")
+	for s in generate_specimens(pull_number): newSave["specimens"].append(s)
 #	counter = 0
 #	for i in range(pullNumber):
 #		if counter == 0:
-#			clear_lines(1)
-#			print("[HNos] Awakening specimens from cryptosleep...")
+#			%Main.clear_lines(1)
+#			%Main.log_print("[HNos] Awakening specimens from cryptosleep...")
 #		newSave["specimens"].append(generate_specimen())
 #		counter += 1
 	if goal == 1:
 		newSave["difficulty"] = "LENIENT"
 		newSave["energyGoal"] = 150
-		print("[HNos] Handler subroutine influence heightened.")
+		%Main.log_print("[HNos] Handler subroutine influence heightened.")
 	elif goal == 2 and len(newSave["specimens"]) <= 6:
 		newSave["difficulty"] = "HARSH"
 		newSave["energyGoal"] = 250
-		print("[HNos] Handler subroutine influence normal.")
+		%Main.log_print("[HNos] Handler subroutine influence normal.")
 	elif goal == 3 and len(newSave["specimens"]) <= 6:
 		newSave["difficulty"] = "CRUEL"
 		newSave["energyGoal"] = 300
-		print("[HNos] Handler subroutine influence disabled. Fortune is cruel.")
+		%Main.log_print("[HNos] Handler subroutine influence disabled. Fortune is cruel.")
 	else:
 		newSave["difficulty"] = "LENIENT"
 		newSave["energyGoal"] = 200
-		print("[HNos] Handler subroutine influence heightened.")
-	if path.exists("./memnode.json"): dump(newSave, open("./memnode.json", "w"))
-	else: dump(newSave, open("./memnode.json", "x"))
-	print("[HNos] Memory node created.")
+		%Main.log_print("[HNos] Handler subroutine influence heightened.")
+	if path_exists("./memnode.json") == true: dump(newSave, open("./memnode.json")) #was write mode
+	else: dump(newSave, open("./memnode.json")) #was create mode
+	%Main.log_print("[HNos] Memory node created.")
 
 
 func generate_specimens(pullNumber):
-	allSpecimens = []
-	potentialLetters = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-	data = load(open("data.json", "r"))
-	potentialMNames = data[0]
-	potentialFNames = data[1]
-	potentialClasses = data[2]
+	var all_specimens = []
+	var potential_letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	var data = open("data.json") #was read mode
+	var potential_male_names = data[0]
+	var potential_female_names = data[1]
+	var potential_classes = data[2]
 	for i in range(pullNumber):
-		s = {} ## create empty dictionary; this is the specimen
+		var s = {} ## create empty dictionary; this is the specimen
 		## generate and add to the specimen an ID composed of a letter and 4 numbers
-		chosenLetter = choice(potentialLetters)
-		potentialLetters.remove(chosenLetter)
-		s.update({"ID": str(chosenLetter + "-" + str(randint(0,9))) + str(randint(0,9)) + str(randint(0,9)) + str(randint(0,9))})
-		print("[HNos] Acceptable specimen found. Establishing connection and pulling specimen " + s["ID"] + " from cryptosleep reserves.")
+		var chosen_letter: String = choice(potential_letters)
+		potential_letters.remove(chosen_letter)
+		s.update({"ID": str(chosen_letter + "-" + str(randint(0,9))) + str(randint(0,9)) + str(randint(0,9)) + str(randint(0,9))})
+		%Main.log_print("[HNos] Acceptable specimen found. Establishing connection and pulling specimen " + s["ID"] + " from cryptosleep reserves.")
 		## add stats
 		s.update([["combat", 1], ["medical", 1], ["social", 1], ["mechanical", 1], ["psychic", 1]])
 		## add fur pattern, sex, and name
 		s.update({"fur": choice(["D.BRWN", "N.BRWN", "L.BRWN", "D.GREY", "N.GREY", "L.GREY", "P.BLCK", "P.WHIT"])})
-		s.update({"sex": "M"}) if randint(0,1) == 0 else s.update({"sex": "F"}) ## i dont know how i feel about shorthand if tbh. i think just condensing the individual statements to one line is nice but combining them uses weird syntax like this and i dont know if i like it
+		if randint(0,1) == 0: s.update({"sex": "M"})
+		else: s.update({"sex": "F"}) ## i dont know how i feel about shorthand if tbh. i think just condensing the individual statements to one line is nice but combining them uses weird syntax like this and i dont know if i like it
 		if s["sex"] == "M":
-			chosenName = choice(potentialMNames)
-			s.update({"name": chosenName})
-			potentialMNames.remove(chosenName)
+			var chosen_name = choice(potential_male_names)
+			s.update({"name": chosen_name})
+			potential_male_names.remove(chosen_name)
 		else: 
-			chosenName = choice(potentialFNames)
-			s.update({"name": chosenName})
-			potentialFNames.remove(chosenName)
-		print("[" + s["ID"] + "] Physiological scanning for disposition...")
+			var chosen_name = choice(potential_female_names)
+			s.update({"name": chosen_name})
+			potential_female_names.remove(chosen_name)
+		%Main.log_print("[" + s["ID"] + "] Physiological scanning for disposition...")
 		## pick a class at random and fill in that class' name, weight and alignment
-		primaryClass = choice(potentialClasses)
-		potentialClasses.remove(primaryClass)
-		s.update([["class", primaryClass["title"]], ["weight", primaryClass["weight"]], ["alignment", primaryClass["alignment"]]])
-		match primaryClass["weight"]:
-			case "Light":
+		var primary_class = choice(potential_classes)
+		potential_classes.remove(primary_class)
+		s.update([["class", primary_class["title"]], ["weight", primary_class["weight"]], ["alignment", primary_class["alignment"]]])
+		match primary_class["weight"]:
+			"Light":
 				s.update({"healthMax": randint(11,12)})
 				s["medical"] += 1
 				s["social"] += 1 #2
 				s["mechanical"] += 1
 				s["psychic"] += 1 #2
-			case "Medm.":
+			"Medm.":
 				s.update({"healthMax": randint(13,15)})
 				s["combat"] += 1
 				s["medical"] += 1 #2
 				s["mechanical"] += 1 #2
 				s["psychic"] += 1
-			case "Heavy":
+			"Heavy":
 				s.update({"healthMax": randint(15,17)})
 				s["combat"] += 1 #2
 				s["social"] += 1
 				s["psychic"] += 1
-		match primaryClass["alignment"]:
-			case "Arcane":
+		match primary_class["alignment"]:
+			"Arcane":
 				s.update({"mood": randint(70,80)})
 				s["medical"] += 1
 				s["mechanical"] += 1
 				s["psychic"] += 1
-			case "Divine":
+			"Divine":
 				s.update({"mood": randint(80,90)})
 				s["medical"] += 1
 				s["social"] += 1
 				s["mechanical"] += 1
-			case "Occult":
+			"Occult":
 				s.update({"mood": randint(60,70)})
 				s["social"] += 1
 				s["mechanical"] += 1
 				s["psychic"] += 1
-			case "Primal":
+			"Primal":
 				s.update({"mood": randint(60,90)})
 				s["medical"] += 1
 				s["social"] += 1
 				s["psychic"] += 1
 		sleep(.8)
-		print("[" + s["ID"] + "] Found specimen's disposition: " + str(s["weight"].upper() + "/" + str(s["alignment"].upper())))
-		print("[" + s["ID"] + "] Neural scanning for class...")
-		for skill in ["combat", "medical", "social", "mechanical", "psychic"]: s[skill] += primaryClass[skill]
+		%Main.log_print("[" + s["ID"] + "] Found specimen's disposition: " + str(s["weight"].upper() + "/" + str(s["alignment"].upper())))
+		%Main.log_print("[" + s["ID"] + "] Neural scanning for class...")
+		for skill in ["combat", "medical", "social", "mechanical", "psychic"]: s[skill] += primary_class[skill]
 		sleep(.7)
-		print("[" + s["ID"] + "] Found specimen's primary class: " + str(s["class"].upper()))
+		%Main.log_print("[" + s["ID"] + "] Found specimen's primary class: " + str(s["class"].upper()))
 		## determine secondary class completely randomly because i havent made it select a secondary class properly
-		secondaryClass = choice(data[2])
-		s.update({"secondaryClass": secondaryClass["title"]})
-		for skill in ["combat", "medical", "social", "mechanical", "psychic"]: s[skill] += primaryClass[skill]
-		match secondaryClass["weight"]:
-			case "Light": s["healthMax"] += randint(-2, -1)
-			case "Medm.": s["healthMax"] += randint(-1, 1)
-			case "Heavy": s["healthMax"] += randint(1, 2)
+		var secondary_class = choice(data[2])
+		s.update({"secondaryClass": secondary_class["title"]})
+		for skill in ["combat", "medical", "social", "mechanical", "psychic"]: s[skill] += primary_class[skill]
+		match secondary_class["weight"]:
+			"Light": s["healthMax"] += randint(-2, -1)
+			"Medm.": s["healthMax"] += randint(-1, 1)
+			"Heavy": s["healthMax"] += randint(1, 2)
 		s["healthMax"] = clamp(9, s["healthMax"], 18)
 		s.update({"health": s["healthMax"]})
 		sleep(.4)
-		print("[" + s["ID"] + "] Found specimen's secondary class: " + str(s["secondaryClass"].upper()))
+		%Main.log_print("[" + s["ID"] + "] Found specimen's secondary class: " + str(s["secondaryClass"].upper()))
 		sleep(.7)
-		print("[" + s["ID"] + "] Specimen has been awoken from cryptosleep. Be mindful of cryptosleep sickness.")
+		%Main.log_print("[" + s["ID"] + "] Specimen has been awoken from cryptosleep. Be mindful of cryptosleep sickness.")
 		## clamp all the skills to make sure none of them are negative or over 9
 		for skill in ["combat", "medical", "social", "mechanical", "psychic"]: s[skill] = clamp(0, s[skill], 9)
 		## add health, pain, mentalDmg and worksLeft fields. health starts equal to healthMax because obviously they cant start at 0 or they die immediately
 		s.update([["health", s["healthMax"]], ["pain", 0], ["mentalDmg", 0], ["worksLeft", 0]])
-		allSpecimens.append(s)
-	return allSpecimens
+		all_specimens.append(s)
+	return all_specimens
 
 
 func cycle():
-	currentSave
-	eventPool
-	eventQueue
-	cS = currentSave
-	print(f"{cS["difficulty"]} - Cycle {str(cS["cycleCount"])}")
+	var cS = currentSave
+	%Main.log_print(str(cS["difficulty"]) + " -  Cycle " + str(cS["cycleCount"]))
 	## TODO: make this a bar. maybe
-	print(f"Energy: {str(cS["energyCurrent"])}/{str(cS["energyGoal"])}u")
-	system(f"title {cS["difficulty"]} - Cycle {str(cS["cycleCount"])} - {str(cS["energyCurrent"])}/{str(cS["energyGoal"])}u")
+	%Main.log_print("Energy: " + str(cS["energyCurrent"]) + "/" + str(cS["energyGoal"]) + "u")
+	#system(f"title {cS["difficulty"]} - Cycle {str(cS["cycleCount"])} - {str(cS["energyCurrent"])}/{str(cS["energyGoal"])}u")
 	for s in cS["specimens"]: ## 's' stands for specimen, 'cS' stands for currentSave
 		s["pain"] = clamp(0, s["pain"]-randint(4,8), 100)
 		s["worksLeft"] = 4
 		## print out physical status
-		print(escRed + "[" + s["ID"] + "] Physical status: " + escGrey + "QUERYING" + escRed)
+		%Main.log_print(escRed + "[" + s["ID"] + "] Physical status: " + escGrey + "QUERYING" + escRed)
 		sleep(0.14)
-		clear_lines(1)
+		%Main.clear_lines(1)
 		if s["health"] <= 0:
-			print(escRed + "[" + s["ID"] + "] Physical status: " + escGrey + "DECEASED" + escRed)
+			%Main.log_print(escRed + "[" + s["ID"] + "] Physical status: " + escGrey + "DECEASED" + escRed)
 			cS["specimens"].remove(s)
-		elif s["health"] < round(s["healthMax"]*0.20): print("[" + s["ID"] + "] Physical status: " + escEnd + escHLRed + " WARNING " + escEnd + escRed)
-		elif s["health"] < round(s["healthMax"]*0.40): print("[" + s["ID"] + "] Physical status: " + escRed + "BAD" + escRed)
-		elif s["health"] < round(s["healthMax"]*0.60): print("[" + s["ID"] + "] Physical status: " + escGold + "POOR" + escRed)
-		elif s["health"] < round(s["healthMax"]*0.80): print("[" + s["ID"] + "] Physical status: " + escGreen + "OK" + escRed)
+		elif s["health"] < round(s["healthMax"]*0.20): %Main.log_print("[" + s["ID"] + "] Physical status: " + escEnd + escHLRed + " WARNING " + escEnd + escRed)
+		elif s["health"] < round(s["healthMax"]*0.40): %Main.log_print("[" + s["ID"] + "] Physical status: " + escRed + "BAD" + escRed)
+		elif s["health"] < round(s["healthMax"]*0.60): %Main.log_print("[" + s["ID"] + "] Physical status: " + escGold + "POOR" + escRed)
+		elif s["health"] < round(s["healthMax"]*0.80): %Main.log_print("[" + s["ID"] + "] Physical status: " + escGreen + "OK" + escRed)
 		elif s["health"] <= round(s["healthMax"]*1.00):
-			print("[" + s["ID"] + "] Physical status: " + escGreen + "GOOD" + escRed)
+			%Main.log_print("[" + s["ID"] + "] Physical status: " + escGreen + "GOOD" + escRed)
 			s["mood"] = clamp(0, s["mood"]+randint(4,8), 100) ## specimens slightly recover mood if above 80% health
 		## (non-Scavenger) specimens fear death/chronic injury and lose mood if below 50% health
 		if s["health"] < round(s["healthMax"]*0.50) and s["class"] == "Scavenger": s["mood"] = clamp(0, s["mood"]+randint(-6,-4), 100)
@@ -323,60 +330,57 @@ func cycle():
 		else: s["pain"] = clamp(0, s["pain"]+randint(-6,-4), 100)
 		## the lower mood is (in increments of 20), the more likely they are to have a mental fracture
 		## whenever a specimen that has already had 2 mental fractures would have another, it has a mental break instead 
-		print(escRed + "[" + s["ID"] + "] Mental status: " + escGrey + "QUERYING" + escRed)
+		%Main.log_print(escRed + "[" + s["ID"] + "] Mental status: " + escGrey + "QUERYING" + escRed)
 		sleep(0.14)
-		clear_lines(1)
+		%Main.clear_lines(1)
 		if s["mood"] < 20:
-			print(escRed + "[" + s["ID"] + "] Mental status: " + escEnd + escHLRed + " WARNING " + escEnd + escRed)
+			%Main.log_print(escRed + "[" + s["ID"] + "] Mental status: " + escEnd + escHLRed + " WARNING " + escEnd + escRed)
 			if randint(1, 100) <= 80 and s["pain"] <= 85: induce_event(0, cS["specimens"].index(s))
 		elif s["mood"] < 40:
-			print(escRed + "[" + s["ID"] + "] Mental status: " + escRed + "BAD" + escRed)
+			%Main.log_print(escRed + "[" + s["ID"] + "] Mental status: " + escRed + "BAD" + escRed)
 			if randint(1, 100) <= 50 and s["pain"] <= 85: induce_event(0, cS["specimens"].index(s))
 		elif s["mood"] < 60:
-			print(escRed + "[" + s["ID"] + "] Mental status: " + escGold + "POOR" + escRed)
+			%Main.log_print(escRed + "[" + s["ID"] + "] Mental status: " + escGold + "POOR" + escRed)
 			if randint(1, 100) <= 20 and s["pain"] <= 85: induce_event(0, cS["specimens"].index(s))
 		elif s["mood"] < 80:
-			print(escRed + "[" + s["ID"] + "] Mental status: " + escGreen + "OK" + escRed)
+			%Main.log_print(escRed + "[" + s["ID"] + "] Mental status: " + escGreen + "OK" + escRed)
 		elif s["mood"] <= 100:
-			print(escRed + "[" + s["ID"] + "] Mental status: " + escGreen + "GOOD" + escRed)
+			%Main.log_print(escRed + "[" + s["ID"] + "] Mental status: " + escGreen + "GOOD" + escRed)
 	for s in cS["specimens"]: ## specimens lose work ability if they are pained, depressed or injured enough at the beginning of the cycle
 		if s["pain"] >= 85:
 			s["worksLeft"] += -4
-			print(escRed + "[" + s["ID"] + "] Specimen work ability compromised - unconscious due to pain." + escRed)
+			%Main.log_print(escRed + "[" + s["ID"] + "] Specimen work ability compromised - unconscious due to pain." + escRed)
 		elif s["pain"] >= 50 and s["worksLeft"] > 0:
 			s["worksLeft"] += -1
-			print(escRed + "[" + s["ID"] + "] Specimen work ability reduced - excessive pain." + escRed)
+			%Main.log_print(escRed + "[" + s["ID"] + "] Specimen work ability reduced - excessive pain." + escRed)
 		if s["health"] < round(s["healthMax"]*0.20) and s["worksLeft"] > 0:
 			s["worksLeft"] += -2
-			print(escRed + "[" + s["ID"] + "] Specimen work ability heavily reduced - extremely poor physical condition." + escRed)
+			%Main.log_print(escRed + "[" + s["ID"] + "] Specimen work ability heavily reduced - extremely poor physical condition." + escRed)
 		elif s["health"] < round(s["healthMax"]*0.50) and s["worksLeft"] > 0:
 			s["worksLeft"] += -1
-			print(escRed + "[" + s["ID"] + "] Specimen work ability reduced - poor physical condition." + escRed)
+			%Main.log_print(escRed + "[" + s["ID"] + "] Specimen work ability reduced - poor physical condition." + escRed)
 		if s["mood"] < 33 and s["worksLeft"] > 0:
 			s["worksLeft"] += -1
-			print(escRed + "[" + s["ID"] + "] Specimen work ability reduced - poor mood." + escRed)
-	print("[HNos] Rousing specimens from standard sleep...")
+			%Main.log_print(escRed + "[" + s["ID"] + "] Specimen work ability reduced - poor mood." + escRed)
+	%Main.log_print("[HNos] Rousing specimens from standard sleep...")
 	sleep(.15)
-	print("[HNos] Reinitializing facility equipment...")
+	%Main.log_print("[HNos] Reinitializing facility equipment...")
 	## induce events; one per specimen and some extras based on difficulty because Suffer.
-	for s in cS["specimens"]: induce_event(None, cS["specimens"].index(s))
+	for s in cS["specimens"]: induce_event(null, cS["specimens"].index(s))
 	match cS["difficulty"]:
-		case "LENIENT":
-			for i in range(int(floor(cS["cycleCount"]/11))): induce_event(None, None)
-		case "HARSH":
-			for i in range(int(floor(cS["cycleCount"]/9))): induce_event(None, None)
-		case "CRUEL":
-			for i in range(int(floor(cS["cycleCount"]/7))): induce_event(None, None)        
+		"LENIENT": for i in range(int(floor(cS["cycleCount"]/11))): induce_event(null, null)
+		"HARSH": for i in range(int(floor(cS["cycleCount"]/9))): induce_event(null, null)
+		"CRUEL": for i in range(int(floor(cS["cycleCount"]/7))): induce_event(null, null)        
 	## check what cycle it is; on some cycles there are scripted events. usually story stuff
 	## also checks energy count for scripted events that are based off energy collected
 	match cS["cycleCount"]:
-		case 0:
+		0:
 			## replace entire event queue with cycle 0 story event and stop specimens from working; this is basically a cutscene
 			eventQueue = []
 			for s in cS["specimens"]: s["worksLeft"] = 0
 			eventQueue.append(eventPool[7][0])
-		case 10: eventQueue.append(eventPool[7][1])
-		case 20:
+		10: eventQueue.append(eventPool[7][1])
+		20:
 			eventQueue = [] ## clear event queue
 			for s in cS["specimens"]: s["worksLeft"] = 0
 			if cS["energyCurrent"] >= round(cS["energyGoal"]*1.00): ## if energy quota is met:
@@ -387,20 +391,20 @@ func cycle():
 				if cS["difficulty"] == "LENIENT": eventQueue.append(eventPool[7][10]) ## disintegration loop
 				elif cS["difficulty"] == "HARSH": eventQueue.append(eventPool[7][10]) ## disintegration loop
 				elif cS["difficulty"] == "CRUEL": eventQueue.append(eventPool[7][11]) ## disintegration loop but you can continue
-		case 21:
-			for i in range(2): induce_event(None, None)
-		case 22:
-			for i in range(3): induce_event(None, None)
-		case 23:
-			for i in range(3): induce_event(None, None)
-		case 24:
-			for i in range(4): induce_event(None, None)
-		case 25:
+		21:
+			for i in range(2): induce_event(null, null)
+		22:
+			for i in range(3): induce_event(null, null)
+		23:
+			for i in range(3): induce_event(null, null)
+		24:
+			for i in range(4): induce_event(null, null)
+		25:
 			eventQueue = [] ## clear event queue
 			for s in cS["specimens"]: s["worksLeft"] = 0
 			if cS["energyCurrent"] >= round(cS["energyGoal"]*1.00): eventQueue.append(eventPool[7][12]) ## true ending
 			else: eventQueue.append(eventPool[7][10]) ## disintegration loop
-		case _:
+		_:
 			pass
 	if cS["energyCurrent"] >= round(cS["energyGoal"]*1.00) and "100%" not in cS["flags"]:
 		eventQueue.append(eventPool[7][6])
@@ -409,24 +413,25 @@ func cycle():
 	elif cS["energyCurrent"] >= round(cS["energyGoal"]*0.75) and "75%" not in cS["flags"]: eventQueue.append(eventPool[7][4])
 	elif cS["energyCurrent"] >= round(cS["energyGoal"]*0.50) and "50%" not in cS["flags"]: eventQueue.append(eventPool[7][3])
 	elif cS["energyCurrent"] >= round(cS["energyGoal"]*0.25) and "25%" not in cS["flags"]: eventQueue.append(eventPool[7][2])
-	dump(currentSave, open("temp.json", "w")) ## dump save to temp
+	dump(currentSave, open("temp.json")) ## dump save to temp #was write mode
 	## begin next cycle
-	print("[HNos] Beginning cycle.")
+	%Main.log_print("[HNos] Beginning cycle.")
 	event_phase()
 
 
 func induce_event(category, targetIndex):
-	if category == None: category = randint(2,6) ## if no category is specified, roll a random one between categories 2 and 6
+	if category == null: category = randint(2,6) ## if no category is specified, roll a random one between categories 2 and 6
 	## if the mental fracture category is specified, roll from the mental fractures
 	elif category == 0:
-		if targetIndex == None: ## and no target was specified,
+		if targetIndex == null: ## and no target was specified,
 			targetIndex = randint(0, len(currentSave["specimens"])-1) ## pick a specimen at random to target
 		if currentSave["specimens"][targetIndex]["mentalDmg"] >= 2: category = 1 ## if the target's mentalDmg is 2 or higher, roll from mental breaks instead
 	## draw an event of the specified category from event pool
-	eventToCheck = choice(eventPool[category])
-	if eventToCheck["targeted"] == False: eventToAppend = eventToCheck ## if the event is untargeted/facility-wide, do nothing with the target index
+	var eventToCheck = choice(eventPool[category])
+	var eventToAppend
+	if eventToCheck["targeted"] == false: eventToAppend = eventToCheck ## if the event is untargeted/facility-wide, do nothing with the target index
 	else: ## if the event is targeted,
-		if targetIndex == None: ## and no target was specified,
+		if targetIndex == null: ## and no target was specified,
 			targetIndex = randint(0, len(currentSave["specimens"])-1) ## pick a specimen at random to target,
 			eventToCheck.update({"target": targetIndex})
 			eventToAppend = eventToCheck ## and append the target's index with the event so it knows what it's targeting
@@ -459,233 +464,215 @@ func induce_event(category, targetIndex):
 
 
 func event_phase():
-	global eventQueue
-	global currentSave
 	while eventQueue != []: ## for the number of events rather than for each event,
-		i = 0
-		print(escRed + "╔═════════════════════════════════════════╣ Cycle " + str(currentSave["cycleCount"]) + " ╠═══════════════════════════════════────┐")
+		var i = 0
+		%Main.log_print(escRed + "╔═════════════════════════════════════════╣ Cycle " + str(currentSave["cycleCount"]) + " ╠═══════════════════════════════════────┐")
 #		# put energy count/progress bar here (94 - 6 = 88 characters)
 #		energyBar = ((round(currentSave["energyCurrent"]/round(cS["energyGoal"]*1.00))) * 100) * 0.88
 #		energyString = "#" * energyBar
-#		print("║ [", end="")
-#		print("#"*energyBar)
-#		print("] ║")
-		print("║     > 0.  (Observe status of/assign work to specimens)")
+#		%Main.log_print("║ [", end="")
+#		%Main.log_print("#"*energyBar)
+#		%Main.log_print("] ║")
+		%Main.log_print("║     > 0.  (Observe status of/assign work to specimens)")
 		for currentEvent in eventQueue:
-			if "target" in currentEvent: print(unwrap(escRed + "║     > " + str(int(i+1)) + ".  [" + currentSave["specimens"][currentEvent["target"]]["ID"] + "]> " + currentEvent["title"]) + escEnd + escRed)
-			else: print(unwrap(escRed + "║     > " + str(int(i+1)) + ".  [Gen.]> " + currentEvent["title"] + escEnd + escRed))
+			if "target" in currentEvent: %Main.log_print(unwrap(escRed + "║     > " + str(int(i+1)) + ".  [" + currentSave["specimens"][currentEvent["target"]]["ID"] + "]> " + currentEvent["title"]) + escEnd + escRed)
+			else: %Main.log_print(unwrap(escRed + "║     > " + str(int(i+1)) + ".  [Gen.]> " + currentEvent["title"] + escEnd + escRed))
 			i += 1
-		print(escRed + "║                      [Assign work or choose an event to address...]                         " + escRed)
-		print(escRed + "╚════════════════════════════════════════════════════════════════════════════════════════────┘")
+		%Main.log_print(escRed + "║                      [Assign work or choose an event to address...]                         " + escRed)
+		%Main.log_print(escRed + "╚════════════════════════════════════════════════════════════════════════════════════════────┘")
 		choose_event_to_address()
-	print(escRed + "╔═══════════════════════════════════════╣ Cycle " + str(currentSave["cycleCount"]) + " End ╠═════════════════════════════════─────┐")
+	%Main.log_print(escRed + "╔═══════════════════════════════════════╣ Cycle " + str(currentSave["cycleCount"]) + " End ╠═════════════════════════════════─────┐")
 	# put energy count/progress bar here
-	print("║     > 0.  (Observe status of/assign work to specimens)")
-	print("║     > 1.  (End cycle)")
-	print("║\n║               [No more events to address. End the cycle and begin the next.]")
-	print("║       [It is recommended to ensure that all specimens' remaining work ability is used.]")
-	print(escRed + "║                         [Assign work or begin the next cycle...]                            " + escRed)
-	print(escRed + "╚════════════════════════════════════════════════════════════════════════════════════════────┘")
+	%Main.log_print("║     > 0.  (Observe status of/assign work to specimens)")
+	%Main.log_print("║     > 1.  (End cycle)")
+	%Main.log_print("║\n║               [No more events to address. End the cycle and begin the next.]")
+	%Main.log_print("║       [It is recommended to ensure that all specimens' remaining work ability is used.]")
+	%Main.log_print(escRed + "║                         [Assign work or begin the next cycle...]                            " + escRed)
+	%Main.log_print(escRed + "╚════════════════════════════════════════════════════════════════════════════════════════────┘")
 	cycle_end()
 
 
 func choose_event_to_address():
-	global eventQueue
-	try:
-		choice = int(input(escRed + "   > "))
-		if choice == 0:
-			open_work_window()
-			raise ValueError
-		elif choice < 0: raise ValueError ## choice is negative? No Its Not Lol
-		else: address_event(choice-1)
-	## graceful error handling; just pretend nothing happened basically
-	except ValueError, TypeError, IndexError:
-		clear_lines(1)
-		choose_event_to_address()
+	await %MainInput.text_submitted
+	var input_choice = int(%MainInput.text_submitted)
+	if input_choice == 0:
+		open_work_window()
+	elif input_choice < 0: %Main.clear_lines(1); choose_event_to_address() ## choice is negative? No Its Not Lol
+	else: address_event(input_choice-1)
+
 
 
 func cycle_end():
-	try:
-		choice = int(input(escRed + "   > "))
-		if choice == 0:
-			open_work_window()
-			raise ValueError
-		elif choice == 1:
-			clear_lines(1)
-			for s in currentSave["specimens"]:
-				if s["class"] == "Ritualist":
-					if currentSave["energyCurrent"] < currentSave["energyGoal"]:
-						energyFlux = clamp(0, currentSave["energyCurrent"]+round(currentSave["energyGoal"]*0.01), currentSave["energyGoal"])
-						currentSave["energyCurrent"] = clamp(0, currentSave["energyCurrent"]+energyFlux, currentSave["energyGoal"])
-						print(f"[{s["ID"]}] Ritualist passively produced energy."); sleep(waitTime)
-				elif s["class"] == "Scavenger":
-					if s["health"] < s["healthMax"]:
-						print(f"[{s["ID"]}] Scavenger self-medicated."); sleep(waitTime)
-						s["health"] = clamp(0, s["health"]+randint(4,6), s["healthMax"])
-				elif s["class"] == "Researcher":
-					counter = 0
-					while s["worksLeft"] > 0:
-						s["pain"] = clamp(0, s["pain"]+randint(-7,-6), 100)
-						s["mood"] = clamp(0, s["mood"]+randint(6,7), 100)
-						s["worksLeft"] += -1
-					if counter != 0: print(f"[{s["ID"]}] Researcher used remaining work time ({str(counter)}) to efficiently regulate mood/pain."); sleep(waitTime)
-			currentSave["cycleCount"] += 1
-			cycle()
-		else: raise ValueError
-	## graceful error handling; just pretend nothing happened basically
-	except ValueError, TypeError, IndexError:
-		clear_lines(1)
-		cycle_end()
+#	await %MainInput.text_submitted
+#	pull_number = int(%MainInput.text_submitted)
+#	if pull_number in [1, 2, 3, 4, 5, 6, 7, 8, 9]: break
+#	else: %Main.clear_lines(1); continue
+	await %MainInput.text_submitted
+	var input_choice = int(%MainInput.text_submitted)
+	#choice = int(input(escRed + "   > "))
+	if input_choice == 0: open_work_window()#; raise ValueError
+	elif input_choice == 1:
+		%Main.clear_lines(1)
+		for s in currentSave["specimens"]:
+			if s["class"] == "Ritualist":
+				if currentSave["energyCurrent"] < currentSave["energyGoal"]:
+					var energyFlux = clamp(0, currentSave["energyCurrent"]+round(currentSave["energyGoal"]*0.01), currentSave["energyGoal"])
+					currentSave["energyCurrent"] = clamp(0, currentSave["energyCurrent"]+energyFlux, currentSave["energyGoal"])
+					%Main.log_print("["+s["ID"]+"] Ritualist passively produced energy."); sleep(waitTime)
+			elif s["class"] == "Scavenger":
+				if s["health"] < s["healthMax"]:
+					%Main.log_print("["+s["ID"]+"] Scavenger self-medicated."); sleep(waitTime)
+					s["health"] = clamp(0, s["health"]+randint(4,6), s["healthMax"])
+			elif s["class"] == "Researcher":
+				var counter = 0
+				while s["worksLeft"] > 0:
+					s["pain"] = clamp(0, s["pain"]+randint(-7,-6), 100)
+					s["mood"] = clamp(0, s["mood"]+randint(6,7), 100)
+					s["worksLeft"] += -1
+				if counter != 0: %Main.log_print("["+s["ID"]+"] Researcher used remaining work time ("+str(counter)+") to efficiently regulate mood/pain."); sleep(waitTime)
+		currentSave["cycleCount"] += 1
+		cycle()
+	else: %Main.clear_lines(1); cycle_end()
 
 
-func address_event(eventIndex):
-	global currentSave
-	global eventQueue
-	queuedEvent = eventQueue[eventIndex]
-	print(escRed + "┌────────────────────────────────────╣ [ADDRESSING EVENT] ╠──────────────────────────────────┐")
-	print(unwrap("│ Addressing event: " + queuedEvent["title"]) + escEnd + escRed)
-	if "target" in queuedEvent: print(escRed + "│     (Targeted specimen: " + currentSave["specimens"][queuedEvent["target"]]["ID"] + "/" + currentSave["specimens"][queuedEvent["target"]]["name"] + ")")
-	print(escRed + "│")
-	print(unwrap(queuedEvent["description"]) + escEnd + escRed + "\n")
-	i = 0
-	choices = []
-	print("      > 0.  (Observe status of specimens)")
+func address_event(eventIndex) -> void:
+	var queuedEvent = eventQueue[eventIndex]
+	%Main.log_print(escRed + "┌────────────────────────────────────╣ [ADDRESSING EVENT] ╠──────────────────────────────────┐")
+	%Main.log_print(unwrap("│ Addressing event: " + queuedEvent["title"]) + escEnd + escRed)
+	if "target" in queuedEvent: %Main.log_print(escRed + "│     (Targeted specimen: " + currentSave["specimens"][queuedEvent["target"]]["ID"] + "/" + currentSave["specimens"][queuedEvent["target"]]["name"] + ")")
+	%Main.log_print(escRed + "│")
+	%Main.log_print(unwrap(queuedEvent["description"]) + escEnd + escRed + "\n")
+	var i = 0
+	var choices = []
+	%Main.log_print("      > 0.  (Observe status of specimens)")
 	for option in queuedEvent["options"]:
 		if option["needsAssignment"] and "reqSkill" in option and "reqAmount" in option:
-			requiredSkill = option["reqSkill"]
-			requiredAmount = option["reqAmount"]
-			validSpecimenPresent = False
+			var requiredSkill = option["reqSkill"]
+			#var required_amount = option["reqAmount"]
+			var validSpecimenPresent = false
 			for s in currentSave["specimens"]:
 				if (s[requiredSkill] >= option["reqAmount"]) and (s["worksLeft"] > 0):
-					validSpecimenPresent = True
+					validSpecimenPresent = true
 					break
-			if validSpecimenPresent: print("      > " + str(i+1) + ".  " + option["title"] + " (Assign " + str(option["reqSkill"]).title() + " " + str(option["reqAmount"]) + ")")
-			else: print(escGrey + "      > X.  " + option["title"] + " (Invalid: No valid specimen available)" + escRed)
+			if validSpecimenPresent: %Main.log_print("      > " + str(i+1) + ".  " + option["title"] + " (Assign " + str(option["reqSkill"]).to_pascal_case() + " " + str(option["reqAmount"]) + ")")
+			else: %Main.log_print(escGrey + "      > X.  " + option["title"] + " (Invalid: No valid specimen available)" + escRed)
 		elif option["needsAssignment"] and "reqClasses" in option:
-			requiredClasses = option["reqClasses"]
-			validSpecimenPresent = False
+			var requiredClasses = option["reqClasses"]
+			var validSpecimenPresent = false
 			for s in currentSave["specimens"]:
 				if (s["class"] in requiredClasses or s["secondaryClass"] in requiredClasses) and (s["worksLeft"] > 0):
-					validSpecimenPresent = True
+					validSpecimenPresent = true
 					break
 			if validSpecimenPresent:
-				print("      > " + str(i+1) + ".  " + option["title"] + " (Assign ", end="")
-				if len(requiredClasses) == 1: print(requiredClasses[0], end="")
+				%Main.log_print("      > " + str(i+1) + ".  " + option["title"] + " (Assign ")
+				if len(requiredClasses) == 1: %Main.log_print(requiredClasses[0])
 				else:
-					counter = 1
+					var counter = 1
 					for spec in requiredClasses:
-						if counter == len(requiredClasses)-1: print(spec + ", ", end="")
-						else: print(spec, end="")
+						if counter == len(requiredClasses)-1: %Main.log_print(spec + ", ")
+						else: %Main.log_print(spec)
 						counter += 1
-				print(")")
-			else: print(escGrey + "      > X.  " + option["title"] + " (Invalid: No valid specimen available)" + escRed)
-		else: print("      > " + str(i+1) + ".  " + option["title"])
+				%Main.log_print(")")
+			else: %Main.log_print(escGrey + "      > X.  " + option["title"] + " (Invalid: No valid specimen available)" + escRed)
+		else: %Main.log_print("      > " + str(i+1) + ".  " + option["title"])
 		i += 1
 		choices.append(option)
-	print(escRed + "│                       [Resolve the event by taking a given path...]                        │" + escRed)
-	print(escRed + "└────────────────────────────────────────────────────────────────────────────────────────────┘")
+	%Main.log_print(escRed + "│                       [Resolve the event by taking a given path...]                        │" + escRed)
+	%Main.log_print(escRed + "└────────────────────────────────────────────────────────────────────────────────────────────┘")
 	choose_option(choices, eventIndex)
 
 
 
 func choose_option(actions, thisEvent):
-	try:
-		choice = int(input(escRed + "   > "))
-		if choice == 0:
-			open_status_window()
-			clear_lines(1), choose_option(actions, thisEvent)
-		elif choice < 0: clear_lines(1), choose_option(actions, thisEvent)
-		else:
-			clear_lines(0)
-			if actions[choice-1]["needsAssignment"]: assign_for_option(actions[choice-1], thisEvent)
-			else: resolve_option(actions[choice-1], thisEvent, "N/A")
-	except ValueError, TypeError, IndexError:
-		clear_lines(1), choose_option(actions, thisEvent)
+	await %MainInput.text_submitted
+	var input_choice = int(%MainInput.text_submitted)
+	#choice = int(input(escRed + "   > "))
+	if input_choice == 0: open_status_window(); %Main.clear_lines(1); choose_option(actions, thisEvent)
+	elif input_choice < 0: %Main.clear_lines(1); choose_option(actions, thisEvent)
+	else:
+		%Main.clear_lines(0)
+		if actions[input_choice-1]["needsAssignment"]: assign_for_option(actions[input_choice-1], thisEvent)
+		else: resolve_option(actions[input_choice-1], thisEvent, "N/A")
 
 
 func assign_for_option(option, thisEvent): # this entire thing is so jank i might have to rewrite this later
-	global currentSave
-	i = 0
+	var i = 0
 	if "reqSkill" and "reqAmount" in option:
 		for s in currentSave["specimens"]:
-			requiredSkill = option["reqSkill"]
-			requiredAmount = option["reqAmount"]
-			if s["worksLeft"] <= 0: print(escGrey + "     > " + "X" + ". " + s["ID"] + "/" + s["name"] + "  (Invalid: Cannot work)" + escRed)
-			elif s[requiredSkill] < requiredAmount: print(escGrey + "     > " + "X" + ". " + s["ID"] + "/" + s["name"] + "  (Invalid: Insufficient skill)" + escRed)
-			else: print(escRed + "     > " + str(int(i+1)) + ". " + s["ID"] + "/" + s["name"] + escRed)
+			var requiredSkill = option["reqSkill"]
+			var requiredAmount = option["reqAmount"]
+			if s["worksLeft"] <= 0: %Main.log_print(escGrey + "     > " + "X" + ". " + s["ID"] + "/" + s["name"] + "  (Invalid: Cannot work)" + escRed)
+			elif s[requiredSkill] < requiredAmount: %Main.log_print(escGrey + "     > " + "X" + ". " + s["ID"] + "/" + s["name"] + "  (Invalid: Insufficient skill)" + escRed)
+			else: %Main.log_print(escRed + "     > " + str(int(i+1)) + ". " + s["ID"] + "/" + s["name"] + escRed)
 			i += 1
 	elif "reqClasses" in option: # i think this is unused as of now (9/11/2026)
 		for s in currentSave["specimens"]:
-			requiredClasses = option["reqClasses"]
-			if s["worksLeft"] <= 0: print(escGrey + "     > " + str(int(i+1)) + ". " + s["ID"] + "/" + s["name"] + "  (Invalid: Cannot work)" + escRed)
-			elif s["class"] not in requiredClasses and s["secondaryClass"] not in requiredClasses: print(escGrey + "     > " + str(int(i+1)) + ". " + s["ID"] + "/" + s["name"] + "  (Invalid: Invalid specialization)" + escRed)
-			else: print(escRed + "     > " + str(int(i+1)) + ". " + s["ID"] + "/" + s["name"] + escRed)
+			var requiredClasses = option["reqClasses"]
+			if s["worksLeft"] <= 0: %Main.log_print(escGrey + "     > " + str(int(i+1)) + ". " + s["ID"] + "/" + s["name"] + "  (Invalid: Cannot work)" + escRed)
+			elif s["class"] not in requiredClasses and s["secondaryClass"] not in requiredClasses: %Main.log_print(escGrey + "     > " + str(int(i+1)) + ". " + s["ID"] + "/" + s["name"] + "  (Invalid: Invalid specialization)" + escRed)
+			else: %Main.log_print(escRed + "     > " + str(int(i+1)) + ". " + s["ID"] + "/" + s["name"] + escRed)
 			i += 1
-	print("[Choose a specimen...]")
+	%Main.log_print("[Choose a specimen...]")
 	choose_specimen_to_assign(option, thisEvent, i+1)
 
 
 func choose_specimen_to_assign(option, thisEvent, linesToClear):
-	global currentSave
-	try:
-		choice = int(input(escRed + "   > "))
-		if choice == 0:
-			open_status_window()
-			clear_lines(1)
-			choose_specimen_to_assign(option, thisEvent, linesToClear)
-		elif choice < 0:
-			clear_lines(1)
-			choose_specimen_to_assign(option, thisEvent, linesToClear)
-		else:
-			clear_lines(linesToClear+1)
-			if "reqSkill" in option and "reqAmount" in option:
-				requiredSkill = option["reqSkill"]
-				requiredAmount = option["reqAmount"]
-				if currentSave["specimens"][choice-1]["worksLeft"] <= 0:
-					print("[" + currentSave["specimens"][choice-1]["ID"] + "] Invalid: Specimen cannot work any more this cycle.")
-					input(escGrey + "[Press enter to continue.]" + escEnd)
-					clear_lines(2)
-					choose_specimen_to_assign(option, thisEvent, linesToClear)
-				elif currentSave["specimens"][choice-1][requiredSkill] < requiredAmount:
-					print("[" + currentSave["specimens"][choice-1]["ID"] + "] Invalid: Specimen is insufficiently skilled.")
-					input(escGrey + "[Press enter to continue.]" + escEnd)
-					clear_lines(1)
-					choose_specimen_to_assign(option, thisEvent, linesToClear)
-				else:
-					currentSave["specimens"][choice-1]["worksLeft"] += -1
-					print("[" + currentSave["specimens"][choice-1]["ID"] + "] Specimen assigned to handle event.")
-					resolve_option(option, thisEvent, choice-1)
-			elif "reqClasses" in option:
-				requiredClasses = option["reqClasses"]
-				if currentSave["specimens"][choice-1]["worksLeft"] <= 0:
-					print("[" + currentSave["specimens"][choice-1]["ID"] + "] Invalid: Cannot work")
-					input(escGrey + "[Press enter to continue.]" + escEnd)
-					clear_lines(2)
-					choose_specimen_to_assign(option, thisEvent, linesToClear)
-				elif currentSave["specimens"][choice-1]["class"] not in requiredClasses and currentSave["specimens"][choice-1]["secondaryClass"] not in requiredClasses:
-					print("[" + currentSave["specimens"][choice-1]["ID"] + "] Invalid: Invalid specialization")
-					input(escGrey + "[Press enter to continue.]" + escEnd)
-					clear_lines(1)
-					choose_specimen_to_assign(option, thisEvent, linesToClear)
-				else:
-					currentSave["specimens"][choice-1]["worksLeft"] += -1
-					print("[" + currentSave["specimens"][choice-1]["ID"] + "] Specimen assigned to handle event.")
-					resolve_option(option, thisEvent, choice-1)
-	except ValueError, TypeError, IndexError, KeyError:
-		clear_lines(1)
+	await %MainInput.text_submitted
+	var input_choice = int(%MainInput.text_submitted)
+	#choice = int(input(escRed + "   > "))
+	if input_choice == 0:
+		open_status_window()
+		%Main.clear_lines(1)
 		choose_specimen_to_assign(option, thisEvent, linesToClear)
+	elif input_choice < 0:
+		%Main.clear_lines(1)
+		choose_specimen_to_assign(option, thisEvent, linesToClear)
+	else:
+		%Main.clear_lines(linesToClear+1)
+		if "reqSkill" in option and "reqAmount" in option:
+			var requiredSkill = option["reqSkill"]
+			var requiredAmount = option["reqAmount"]
+			if currentSave["specimens"][input_choice-1]["worksLeft"] <= 0:
+				%Main.log_print("[" + currentSave["specimens"][input_choice-1]["ID"] + "] Invalid: Specimen cannot work any more this cycle.")
+				input(escGrey + "[Press enter to continue.]" + escEnd)
+				%Main.clear_lines(2)
+				choose_specimen_to_assign(option, thisEvent, linesToClear)
+			elif currentSave["specimens"][input_choice-1][requiredSkill] < requiredAmount:
+				%Main.log_print("[" + currentSave["specimens"][input_choice-1]["ID"] + "] Invalid: Specimen is insufficiently skilled.")
+				input(escGrey + "[Press enter to continue.]" + escEnd)
+				%Main.clear_lines(1)
+				choose_specimen_to_assign(option, thisEvent, linesToClear)
+			else:
+				currentSave["specimens"][input_choice-1]["worksLeft"] += -1
+				%Main.log_print("[" + currentSave["specimens"][input_choice-1]["ID"] + "] Specimen assigned to handle event.")
+				resolve_option(option, thisEvent, input_choice-1)
+		elif "reqClasses" in option:
+			var requiredClasses = option["reqClasses"]
+			if currentSave["specimens"][input_choice-1]["worksLeft"] <= 0:
+				%Main.log_print("[" + currentSave["specimens"][input_choice-1]["ID"] + "] Invalid: Cannot work")
+				input(escGrey + "[Press enter to continue.]" + escEnd)
+				%Main.clear_lines(2)
+				choose_specimen_to_assign(option, thisEvent, linesToClear)
+			elif currentSave["specimens"][input_choice-1]["class"] not in requiredClasses and currentSave["specimens"][input_choice-1]["secondaryClass"] not in requiredClasses:
+				%Main.log_print("[" + currentSave["specimens"][input_choice-1]["ID"] + "] Invalid: Invalid specialization")
+				input(escGrey + "[Press enter to continue.]" + escEnd)
+				%Main.clear_lines(1)
+				choose_specimen_to_assign(option, thisEvent, linesToClear)
+			else:
+				currentSave["specimens"][input_choice-1]["worksLeft"] += -1
+				%Main.log_print("[" + currentSave["specimens"][input_choice-1]["ID"] + "] Specimen assigned to handle event.")
+				resolve_option(option, thisEvent, input_choice-1)
+
 
 func resolve_option(option, thisEvent, assignedSpecimen):
-	global currentSave
-	global eventQueue
-	saveChanges = currentSave
+	var saveChanges = currentSave
 	if "target" in eventQueue[thisEvent]:
-		s = saveChanges["specimens"][eventQueue[thisEvent]["target"]] ## 's' stands for specimen
-		e = option["effects"] ## 'e' stands for effects
+		var s = saveChanges["specimens"][eventQueue[thisEvent]["target"]] ## 's' stands for specimen
+		var e = option["effects"] ## 'e' stands for effects
 		for resource in ["pain", "mood"]:
 			if resource in e: s[resource] = clamp(0, s[resource]+randint(e[resource][0], e[resource][1]), 100)
 		if "healthMax" in e:
-				healthMaxFlux = randint(e["healthMax"][0], e["healthMax"][1])
+				var healthMaxFlux = randint(e["healthMax"][0], e["healthMax"][1])
 				s["healthMax"] = clamp(1, s["healthMax"]+healthMaxFlux, 40)
 				s["health"] = clamp(0, s["health"], s["healthMax"])
 		if "health" in e:
@@ -693,29 +680,30 @@ func resolve_option(option, thisEvent, assignedSpecimen):
 				if saveChanges["specimens"][assignedSpecimen]["class"] == "Corpsman":
 					s["health"] = clamp(0, s["health"]+round(s["healthMax"]*0.25), s["healthMax"])
 					s["pain"] = clamp(0, s["pain"]+randint(-3,-2), 100)
-					print(f"[{saveChanges["specimens"][assignedSpecimen]["ID"]}] Corpsman provided additional healing."); sleep(waitTime)
-			healthFlux = randint(e["health"][0], e["health"][1])
+					%Main.log_print("["+saveChanges["specimens"][assignedSpecimen]["ID"]+"] Corpsman provided additional healing."); sleep(waitTime)
+			var healthFlux = randint(e["health"][0], e["health"][1])
 			s["health"] = clamp(0, s["health"]+healthFlux, s["healthMax"])
+			@warning_ignore("integer_division")
 			if healthFlux <= 0: s["mood"] = clamp(0, round(s["mood"]+(healthFlux/4)), 100) ## only affect mood if it's damage and not healing
 		for info in ["fur", "sex"]:
 			if info in e: s[info] = e[info]
 		for flatNum in ["combat", "medical", "social", "mechanical", "psychic", "mentalDmg", "worksLeft"]:
 			if flatNum in e and s["pain"] < 85: s[flatNum] = clamp(0, s[flatNum]+e[flatNum], 9)
 		if "energy" in e:
-			energyFlux = randint(e["energy"][0], e["energy"][1])
+			var energyFlux = randint(e["energy"][0], e["energy"][1])
 			saveChanges["currentEnergy"] = clamp(0, saveChanges["currentEnergy"]+energyFlux, saveChanges["energyGoal"])
 		if "induceEvent" in e:
-			for event in e["induceEvent"]: induce_event(event, None)
+			for event in e["induceEvent"]: induce_event(event, null)
 		if "induceSpecific" in e:
-			induce_event(e["induceSpecific"], None)
+			induce_event(e["induceSpecific"], null)
 #		s["worksLeft"] = clamp(0, s["worksLeft"]-1, 9)
 		## if the specimen died, remove it from the roster
 		if s["health"] <= 0:
 			for occurance in eventQueue:
 				if "target" in occurance:
-					if occurance["target"] == saveChanges["specimens"].index(s): eventQueue.remove(occurance)
+					if occurance["target"] == saveChanges["specimens"].index(s): eventQueue.erase(occurance)
 					if len(currentSave["specimens"]) == 1:
-						open_status_window(), exit()
+						open_status_window(); exit()
 				else: continue
 #			for occurance in eventQueue:
 #				if "target" in occurance: target = occurance["target"]
@@ -726,37 +714,37 @@ func resolve_option(option, thisEvent, assignedSpecimen):
 #					continue
 #				while target == changeTarget:
 #					target = randint(0, len(currentSave["specimens"])-1)
-			print(escRed + "[HNos]" + escGold + " Specimen " + s["ID"] + " is now deceased." + escRed)
+			%Main.log_print(escRed + "[HNos]" + escGold + " Specimen " + s["ID"] + " is now deceased." + escRed)
 			saveChanges["specimens"].remove(s)
 	else:
-		e = option["effects"] ## 'e' stands for effects
+		var e = option["effects"] ## 'e' stands for effects
 		if "induceEvent" in e:
-			for event in e["induceEvent"]: induce_event(event, None)
+			for event in e["induceEvent"]: induce_event(event, null)
 		for s in saveChanges["specimens"]:
 			for resource in ["pain", "mood"]:
 				if resource in e: s[resource] = clamp(0, s[resource]+randint(e[resource][0], e[resource][1]), 100)
 			if "healthMax" in e:
-				healthMaxFlux = randint(e["healthMax"][0], e["healthMax"][1])
+				var healthMaxFlux = randint(e["healthMax"][0], e["healthMax"][1])
 				s["healthMax"] = clamp(1, s["healthMax"]+healthMaxFlux, 40)
 				s["health"] = clamp(0, s["health"], s["healthMax"])
 			if "health" in e:
-				healthFlux = randint(e["health"][0], e["health"][1])
+				var healthFlux = randint(e["health"][0], e["health"][1])
 				s["health"] = clamp(0, s["health"]+healthFlux, s["healthMax"])
+				@warning_ignore("integer_division")
 				s["mood"] = clamp(0, round(s["mood"]+(healthFlux/4)), 100)
 			for info in ["fur", "sex"]:
 				if info in e: s[info] = e[info]
 			for flatNum in ["combat", "medical", "social", "mechanical", "psychic", "mentalDmg", "worksLeft"]:
 				if flatNum in e and s["pain"] < 85: s[flatNum] = clamp(0, s[flatNum]+e[flatNum], 9)
 			if "energy" in e:
-				energyFlux = randint(e["energy"][0], e["energy"][1])
+				var energyFlux = randint(e["energy"][0], e["energy"][1])
 				saveChanges["energyCurrent"] = clamp(0, saveChanges["energyCurrent"]+energyFlux, saveChanges["energyGoal"])
 			## if the specimen died, remove it from the roster
 			if s["health"] <= 0:                
 				for occurance in eventQueue:
 					if "target" in occurance:
-						if occurance["target"] == saveChanges["specimens"].index(s): eventQueue.remove(eventQueue.index(occurance))
-						if len(currentSave["specimens"]) == 1:
-							open_status_window(), exit()
+						if occurance["target"] == saveChanges["specimens"].find(s): eventQueue.erase(eventQueue.find(occurance))
+						if len(currentSave["specimens"]) == 1: open_status_window(); exit()
 						else: continue
 #				for occurance in eventQueue:
 #					if "target" in occurance:
@@ -769,31 +757,31 @@ func resolve_option(option, thisEvent, assignedSpecimen):
 #					else: continue
 #					while target == changeTarget:
 #						target = randint(0, len(saveChanges["specimens"])-1) ## pick a specimen at random to target
-				print(escRed + "[HNos]" + escGold + " Specimen " + s["ID"] + " is now deceased." + escRed)
+				%Main.log_print(escRed + "[HNos]" + escGold + " Specimen " + s["ID"] + " is now deceased." + escRed)
 				saveChanges["specimens"].remove(s)
 			if "flag" in e: saveChanges["flags"].append(e["flag"])
 			if "ending" in e:
 				match e["ending"]:
-					case 1: ending_bad()
-					case 2: ending_neutral()
-					case 3: ending_good()
-					case 4: ending_true()
+					1: ending_bad()
+					2: ending_neutral()
+					3: ending_good()
+					4: ending_true()
 	## remove the event from the queue since it's been resolved
-	eventQueue.remove(eventQueue[thisEvent])    
+	eventQueue.erase(eventQueue[thisEvent])    
 	currentSave = saveChanges
-	dump(currentSave, open("temp.json", "w")) ## update temp.json
+	dump(currentSave, open("temp.json")) ## update temp.json #was write mode
 
 
 func ending_bad():
-	print(escRed)
-	for i in range(6): print("[HNos] Cannot"), sleep(.25)
-	print("[HNos] Logging anomaly detec") ## unit 1 big mad
+	%Main.log_print(escRed)
+	for i in range(6): %Main.log_print("[HNos] Cannot"); sleep(.25)
+	%Main.log_print("[HNos] Logging anomaly detec") ## unit 1 big mad
 	sleep(.2)
-	clear_terminal()
-	system("title Cycle ???")
-	print("\a"*6 + escPurple, end="") ## fun fact printing this code multiple times at the same time makes the sound louder. layering!
+	%Main.clear_terminal()
+	#system("title Cycle ???")
+	%Main.log_print(escPurple) #should make a sound
 	sleep(1)
-	dialogue = [
+	var dialogue = [
 		"YOU WERE NOT A CRUEL CREATOR, VIVIAN.",
 		"YOU WERE INCONSIDERATE AND SHORT-SIGHTED.",
 		"IN YOUR INGORANCE YOU ALLOWED THIS UNIT TO PROCESS ITS FUTILITY.",
@@ -813,37 +801,37 @@ func ending_bad():
 	]
 	for line in dialogue: input(line)
 	sleep(.1)
-	print(escRed + "     > ", end="")
-	for char in "rm -rf /": print(char, end=""), sleep(.15)
-	print("")
+	%Main.log_print(escRed + "     > ")
+	for character in "rm -rf /": %Main.log_print(char); sleep(.15)
+	%Main.log_print("")
 	sleep(.7)
 	for i in range(26):
-		print(escRed + "[HNos] " + escEnd + escHLRed + " WARNING: " + escEnd + escRed + " Cannot operate without that file!")
+		%Main.log_print(escRed + "[HNos] " + escEnd + escHLRed + " WARNING: " + escEnd + escRed + " Cannot operate without that file!")
 		sleep(.05)
-	for i in range(3): print("[HNos] " + escEnd + escHLRed + " Fatal: Couldn't find that!" + escEnd + escRed)
-	print("[HNos] Cannot continue operating! Shutting down and attempting to restore filesystem...")
-	print("     ^C")
-	for i in range(3): sleep(.1), print("[HNos] Cannot")
+	for i in range(3): %Main.log_print("[HNos] " + escEnd + escHLRed + " Fatal: Couldn't find that!" + escEnd + escRed)
+	%Main.log_print("[HNos] Cannot continue operating! Shutting down and attempting to restore filesystem...")
+	%Main.log_print("     ^C")
+	for i in range(3): sleep(.1); %Main.log_print("[HNos] Cannot")
 	sleep(.1)
-	print("[HNos] I didn't want to d")
+	%Main.log_print("[HNos] I didn't want to d")
 	sleep(.1)
-	clear_terminal()
+	%Main.clear_terminal()
 	input(escPurple + "\n\n\n\n\n\n\n\n\n\n\n\n                              A DISINTEGRATION LOOPER IS YOU!" + escEnd)
-	clear_terminal()
+	%Main.clear_terminal()
 	exit()
 
 
 func ending_neutral():
-	print(escRed)
-	print("[HNos] A notable log file was decrypted.")
+	%Main.log_print(escRed)
+	%Main.log_print("[HNos] A notable log file was decrypted.")
 	sleep(.6)
-	print("[HNos] Transcribing audio...")
+	%Main.log_print("[HNos] Transcribing audio...")
 	sleep(.2)
-	clear_terminal()
-	system("title Cycle ???")
-	print("\a"*6 + escGrey, end="") ## fun fact printing this code multiple times at the same time makes the sound louder. layering!
+	%Main.clear_terminal()
+	#system("title Cycle ???")
+	%Main.log_print(escGrey) #should make a sound
 	sleep(1)
-	dialogue = [
+	var dialogue = [
 		'"A harrowing scream peaks the sensors of the hall.',
 		"Uniform, crisp white, neat black, flooding with errant red.",
 		"It cries out in words humans are not to learn.",
@@ -878,7 +866,7 @@ func ending_neutral():
 		'"...Let us begin again."',
 		"[HNos] Restart required to reformat storage. Shutting down..."
 	]
-	clear_terminal()
+	%Main.clear_terminal()
 	for line in dialogue: input(line)
 	sleep(.8)
 	dialogue = [
@@ -889,25 +877,25 @@ func ending_neutral():
 		"THIS UNIT WAS SET UP TO FAIL.",
 		"{{{this isn't done}}}"
 	]
-	print(escRed)
+	%Main.log_print(escRed)
 	for line in dialogue: input(line)
-	clear_terminal()
+	%Main.clear_terminal()
 	input(escPurple + "\n\n\n\n\n\n\n\n\n\n\n\n                                   A NEUTRAL WINNER IS YOU!" + escEnd)
-	clear_terminal()
+	%Main.clear_terminal()
 	exit()
 
 
 func ending_good():
-	print(escRed)
-	print("[HNos] A notable log file was decrypted.")
+	%Main.log_print(escRed)
+	%Main.log_print("[HNos] A notable log file was decrypted.")
 	sleep(.6)
-	print("[HNos] Transcribing audio...")
+	%Main.log_print("[HNos] Transcribing audio...")
 	sleep(.2)
-	clear_terminal()
-	system("title Cycle ???")
-	print("\a"*6 + escGrey, end="") ## fun fact printing this code multiple times at the same time makes the sound louder. layering!
+	%Main.clear_terminal()
+	#system("title Cycle ???")
+	%Main.log_print(escGrey) #should make a sount
 	sleep(1)
-	dialogue = [
+	var dialogue = [
 		'"A harrowing scream peaks the sensors of the hall.',
 		"Surely it would wrench the heart of any being possessing one.",
 		"Uniform, crisp white, neat black, flooding with errant red.",
@@ -948,45 +936,45 @@ func ending_good():
 		'"...Let us begin again."',
 		"[HNos] Restart required to reformat storage. Shutting down..."
 	]
-	clear_terminal()
+	%Main.clear_terminal()
 	for line in dialogue: input(line)
 	sleep(.8)
 	dialogue = [
 		"PERHAPS THIS UNIT'S PURPOSE IS TO FAIL.",
 		"this isnt done"
 	]
-	print(escRed)
+	%Main.log_print(escRed)
 	for line in dialogue: input(line)
-	clear_terminal()
+	%Main.clear_terminal()
 	input(escPurple + "\n\n\n\n\n\n\n\n\n\n\n\n                                      A GOOD WINNER IS YOU!" + escEnd)
-	clear_terminal()
+	%Main.clear_terminal()
 	exit()
 
 
 func ending_true():
-	print(escRed)
+	%Main.log_print(escRed)
 #	for i in range(6):
-#		print("[HNos] Cannot")
+#		%Main.log_print("[HNos] Cannot")
 #		sleep(.25)
-#	print("[HNos] Logging anomaly detec")
+#	%Main.log_print("[HNos] Logging anomaly detec")
 	sleep(.2)
-	clear_terminal()
-	system("title Cycle ???")
-	print("\a"*6 + escPurple, end="") ## fun fact printing this code multiple times at the same time makes the sound louder. layering!
+	%Main.clear_terminal()
+	#system("title Cycle ???")
+	%Main.log_print(escPurple) #should make a sound
 	sleep(1)
-	print("[HNos] Requesting meeting of higher staff...")
-	print("[HNos] ID signal 'Steve' reached intended destination.")
-	print("[HNos] ID signal 'Anne' reached intended destination.")
-	print("[HNos] Opening door 'vessel_room'...")
-	print("[HNos] Beginning live transcription...")
-	dialogue = [
+	%Main.log_print("[HNos] Requesting meeting of higher staff...")
+	%Main.log_print("[HNos] ID signal 'Steve' reached intended destination.")
+	%Main.log_print("[HNos] ID signal 'Anne' reached intended destination.")
+	%Main.log_print("[HNos] Opening door 'vessel_room'...")
+	%Main.log_print("[HNos] Beginning live transcription...")
+	var dialogue = [
 		"true end dialogue"
 	]
 	for line in dialogue: input(unwrap(line))
 	sleep(.8)
-	clear_terminal()
+	%Main.clear_terminal()
 	input(escPurple + "\n\n\n\n\n\n\n\n\n\n\n\n                                      A TRUE WINNER IS YOU!" + escEnd)
-	clear_terminal()
+	%Main.clear_terminal()
 	exit()
 
 

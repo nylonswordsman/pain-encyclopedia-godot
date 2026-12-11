@@ -11,10 +11,11 @@ config_version=5
 [application]
 
 config/name="Pain Encyclopedia"
+config/tags=PackedStringArray("do_not_upgrade_to_4.8")
+run/main_scene="uid://72hyc8y25brp"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 run/max_fps=30
 run/low_processor_mode=true
-config/icon="res://icon.svg"
 
 [display]
 
