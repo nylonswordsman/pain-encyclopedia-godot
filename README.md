@@ -1,7 +1,9 @@
 ## Requirements
 * OS: Any
-* Processor: Toaster
-* Graphics Card: if you feel like it
+* PROCESSOR: toaster
+* MEMORY: sure
+* GRAPHICS: if you feel like it
+* STORAGE: Floppy disk
 
 
 
