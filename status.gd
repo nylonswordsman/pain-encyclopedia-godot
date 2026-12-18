@@ -30,7 +30,7 @@ func open_work() -> void:
 	work_main()
 #endregion
 #region compatibility_layer
-func input(msg: String, wants_answer: bool):
+func input(msg: String, wants_answer: bool): #swap for system.gd's input() once it's finished
 	%Status.log_print(msg)
 	%StatusInput.grab_focus()
 	if wants_answer: return int(await %StatusInput.text_submitted)
@@ -166,7 +166,7 @@ func work_main():
 
 func choose_work():
 	while true:
-		var input_choice = int(await input(escRed+"> ", true))
+		var input_choice = await input(escRed+"> ", true)
 		if input_choice == 0: exit()
 		if input_choice in [1, 2, 3, 4, 5]: display_workers(input_choice)
 		else: clear_lines(1); choose_work(); return
@@ -227,7 +227,7 @@ func display_workers(workType):
 
 
 func choose_worker(workType, workCost, skill):
-	var input_choice = int(await input(escRed+"> ", true))
+	var input_choice = await input(escRed+"> ", true)
 	if input_choice == 0: work_main(); return
 	else:
 		var workerIndex: int = input_choice-1
@@ -251,7 +251,7 @@ func display_doctor_targets():
 
 
 func choose_target():
-	var input_choice: int = int(await input(escRed+"> ", true))
+	var input_choice: int = await input(escRed+"> ", true)
 	var targetIndex = input_choice-1
 	if targetIndex in currentSave["specimens"]: return targetIndex
 	else: clear_lines(1); choose_target(); return
@@ -292,7 +292,7 @@ func display_skills(workerIndex):
 func choose_skill(workerIndex):
 	while true:
 #		try:
-			var input_choice: int = int(await input(escRed + "> ", true))
+			var input_choice: int = await input(escRed + "> ", true)
 			match input_choice:
 				1:
 					if currentSave["specimens"][workerIndex]["combat"] not in [0,9]: return "combat"
