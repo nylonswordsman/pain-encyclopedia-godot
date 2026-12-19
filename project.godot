@@ -11,7 +11,6 @@ config_version=5
 [application]
 
 config/name="Pain Encyclopedia"
-config/tags=PackedStringArray("do_not_upgrade_to_4.8")
 run/main_scene="uid://72hyc8y25brp"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 run/max_fps=30
@@ -21,6 +20,10 @@ run/low_processor_mode=true
 
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[dotnet]
+
+project/assembly_name="Pain Encyclopedia"
 
 [physics]
 

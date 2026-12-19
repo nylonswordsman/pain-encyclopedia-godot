@@ -21,6 +21,10 @@ unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 1.0
+offset_top = 1.0
+offset_right = -2.0
+offset_bottom = -2.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_pyidc")
@@ -31,13 +35,9 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 alignment = 2
 
-[node name="Scroll" type="ScrollContainer" parent="System/MainVBox" unique_id=1212175063]
-clip_contents = false
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="Main" type="RichTextLabel" parent="System/MainVBox/Scroll" unique_id=1962816854]
+[node name="Main" type="RichTextLabel" parent="System/MainVBox" unique_id=1962816854]
 unique_name_in_owner = true
+custom_maximum_size = Vector2(746, 617)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -45,6 +45,7 @@ theme = ExtResource("2_vvh5c")
 bbcode_enabled = true
 text = "Boot complete."
 fit_content = true
+scroll_following = true
 script = ExtResource("2_28aoi")
 
 [node name="MainInput" type="LineEdit" parent="System/MainVBox" unique_id=659708032]
@@ -65,7 +66,7 @@ virtual_keyboard_type = 2
 caret_blink = true
 
 [node name="Seperator" type="Label" parent="System" unique_id=868633220]
-self_modulate = Color(0.56078434, 0.02745098, 0.13725491, 1)
+self_modulate = Color(0.7019608, 0.03529412, 0.16862746, 1)
 custom_minimum_size = Vector2(10, 0)
 layout_mode = 2
 size_flags_vertical = 1
@@ -82,12 +83,9 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 alignment = 2
 
-[node name="Scroll" type="ScrollContainer" parent="System/StatusVBox" unique_id=716356429]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="Status" type="RichTextLabel" parent="System/StatusVBox/Scroll" unique_id=45740253]
+[node name="Status" type="RichTextLabel" parent="System/StatusVBox" unique_id=45740253]
 unique_name_in_owner = true
+custom_maximum_size = Vector2(385, 617)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -95,6 +93,7 @@ theme = ExtResource("2_vvh5c")
 bbcode_enabled = true
 text = "╔═════════════════╣ B-0085 ╠══════════════─────┐"
 fit_content = true
+scroll_following = true
 script = ExtResource("4_28aoi")
 
 [node name="StatusInput" type="LineEdit" parent="System/StatusVBox" unique_id=1771285456]

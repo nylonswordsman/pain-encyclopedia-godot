@@ -4,7 +4,7 @@
 
 [resource]
 default_font = ExtResource("1_e1x85")
-/colors/BRed = Color(0.98474723, 0.20675379, 0.31160066, 1)
+/colors/BRed = Color(0.98039216, 0.32156864, 0.4117647, 1)
 /colors/Cyan = Color(0, 1, 1, 1)
 /colors/Purple = Color(0.54509807, 0, 0.54509807, 1)
-/colors/Red = Color(0.56078434, 0.02745098, 0.13725491, 1)
+/colors/Red = Color(0.7019608, 0.03529412, 0.16862746, 1)
